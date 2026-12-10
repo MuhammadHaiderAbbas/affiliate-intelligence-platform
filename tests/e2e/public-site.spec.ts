@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Routes the specification requires on the public site.
 const ROUTES = [
-  "/", "/categories/", "/products/", "/reviews/", "/comparisons/", "/guides/", "/alternatives/", "/deals/",
+  "/", "/categories/", "/products/", "/reviews/", "/comparisons/", "/guides/", "/articles/", "/alternatives/", "/deals/",
   "/search/", "/about/", "/methodology/", "/affiliate-disclosure/", "/pricing/", "/login/", "/register/",
   "/account/", "/billing/", "/privacy/", "/cookies/", "/terms/",
 ];
@@ -36,7 +36,8 @@ test("home page shows the brand and labels demo content", async ({ page }) => {
 
 test("a review discloses affiliate links, cites sources and marks offer links as sponsored", async ({ page }) => {
   await page.goto("/reviews/acme-ergochair-pro-review/");
-  await expect(page.locator("article")).toContainText(/affiliate links/i);
+  // The page's own article; related-reading cards below it are articles too.
+  await expect(page.locator("main > article")).toContainText(/affiliate links/i);
   await expect(page.getByRole("heading", { name: /Sources/i })).toBeVisible();
   // Offer links go through /go/<slug>/ (click tracking) or, for demo offers, straight to the merchant.
   const offerLinks = page.locator('[aria-labelledby="where-to-buy"] a[target="_blank"]');
@@ -125,4 +126,15 @@ test("shop page filters by category and sorts by price", async ({ page }) => {
   await page.getByLabel("Sort by").selectOption("price-asc");
   const prices = (await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-price")))).map(Number);
   expect(prices).toEqual([...prices].sort((a, b) => a - b));
+});
+
+test("an AI article shows inline product cards, an FAQ and structured data", async ({ page }) => {
+  await page.goto("/articles/five-small-changes-for-a-more-comfortable-home-office/");
+  await expect(page.locator("main > article")).toContainText(/affiliate links/i);
+  await expect(page.getByText("Featured product")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Frequently asked questions/i })).toBeVisible();
+  await expect(page.getByText(/written with AI/i)).toBeVisible();
+  const types = (await page.locator('script[type="application/ld+json"]').allTextContents())
+    .flatMap((block) => (JSON.parse(block)["@graph"] ?? []).map((node: { "@type": string }) => node["@type"]));
+  expect(types).toEqual(expect.arrayContaining(["BlogPosting", "BreadcrumbList", "FAQPage"]));
 });
