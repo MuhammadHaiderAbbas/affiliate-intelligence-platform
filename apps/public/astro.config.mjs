@@ -32,6 +32,9 @@ function cloudflarePagesFiles() {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: https:",
           "font-src 'self'",
+          // Product videos: YouTube (privacy-enhanced mode) and Vimeo players, or video files.
+          "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+          "media-src 'self' https:",
           `connect-src 'self'${supabaseUrl ? ` ${supabaseUrl}` : ""}${analytics ? " https://cloudflareinsights.com" : ""}`,
           "frame-ancestors 'none'",
           "base-uri 'self'",
