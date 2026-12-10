@@ -11,11 +11,11 @@
   "scripts": {
     "dev:public": "pnpm --filter @aip/public dev",
     "dev:admin": "pnpm --filter @aip/admin dev",
-    "build": "pnpm -r --filter ./apps/* build",
+    "build": "pnpm -r --filter \"./apps/*\" build",
     "build:public": "pnpm --filter @aip/public build",
     "build:admin": "pnpm --filter @aip/admin build",
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.json && pnpm -r --filter ./apps/* --filter ./packages/* typecheck",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r --filter \"./apps/*\" --filter \"./packages/*\" typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",

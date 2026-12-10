@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Wait a week before proposing a new release (supply-chain safety).
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       dev-tooling:
