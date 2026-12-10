@@ -33,7 +33,7 @@ export function demoContent(): SiteContent {
   return {
     demo: true,
     builtAt: now,
-    site: { brandName: "Affiliate Intelligence", tagline: "Compare prices on products we have checked" },
+    site: { brandName: "FamilyHaven", tagline: "Compare prices on products we have checked" },
     categories: [
       { id: "c-office", name: "Home office", slug: "home-office", description: "Chairs, desks and accessories for working from home.", riskClass: "standard", sortOrder: 1 },
       { id: "c-audio", name: "Audio", slug: "audio", description: "Headphones, earbuds and speakers.", riskClass: "standard", sortOrder: 2 },

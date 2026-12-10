@@ -8,42 +8,40 @@ interface Props {
 const { product, category } = Astro.props;
 const stats = offerStats(product);
 const name = productFullName(product);
+const percent = stats.highest && stats.saving > 0 ? Math.round((stats.saving / stats.highest) * 100) : 0;
 ---
 <article
-  class="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+  class="group relative flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-brand-200 hover:shadow-lg"
   data-product
   data-name={name.toLowerCase()}
   data-category={category?.slug ?? ""}
   data-price={stats.lowest ?? ""}
   data-saving={stats.saving}
 >
-  <div class="relative p-3">
-    <ProductImage product={product} />
-    {stats.saving > 0 && (
-      <span class="absolute left-5 top-5 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-bold text-white shadow">
-        Save up to {formatGbp(stats.saving)}
-      </span>
-    )}
+  <div class="relative overflow-hidden border-b border-slate-100 bg-white p-2">
+    <div class="transition duration-300 group-hover:scale-105"><ProductImage product={product} /></div>
+    <div class="absolute left-3 top-3 flex flex-col gap-1.5">
+      {percent > 0 && <span class="rounded bg-accent-500 px-2 py-0.5 text-xs font-bold text-white shadow-sm">-{percent}%</span>}
+      {stats.retailers > 1 && <span class="rounded bg-brand-700 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">{stats.retailers} retailers</span>}
+    </div>
   </div>
-  <div class="flex flex-1 flex-col px-4 pb-4">
-    {category && <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{category.name}</p>}
-    <h3 class="mt-1 font-semibold leading-snug text-slate-900">
+  <div class="flex flex-1 flex-col p-4">
+    {category && <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">{category.name}</p>}
+    <h3 class="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">
       <a href={productPath(product.slug)} class="after:absolute after:inset-0 group-hover:text-brand-700">{name}</a>
     </h3>
-    {product.summary && <p class="mt-1 line-clamp-2 text-sm text-slate-600">{product.summary}</p>}
-    <div class="mt-auto pt-4">
+    {product.summary && <p class="mt-1 line-clamp-2 text-sm text-slate-500">{product.summary}</p>}
+    <div class="mt-auto pt-3">
       {stats.best ? (
-        <>
-          <p class="text-xs text-slate-500">From</p>
-          <p class="text-2xl font-bold text-slate-900">{formatGbp(stats.lowest)}</p>
-          <p class="text-xs text-slate-500">
-            {stats.retailers > 1 ? `Compare ${stats.retailers} retailers` : `at ${stats.best.merchantName}`}
-          </p>
-        </>
+        <p class="flex flex-wrap items-baseline gap-x-2">
+          <span class="text-xl font-extrabold text-accent-600">{formatGbp(stats.lowest)}</span>
+          {stats.saving > 0 && <span class="text-sm text-slate-400 line-through" title="Highest price at another retailer">{formatGbp(stats.highest)}</span>}
+          <span class="w-full text-xs text-slate-500">{stats.retailers > 1 ? `Lowest of ${stats.retailers} retailers` : `at ${stats.best.merchantName}`}</span>
+        </p>
       ) : (
         <p class="text-sm text-slate-500">Check retailers for price</p>
       )}
-      <span class="btn-primary mt-3 w-full">Compare prices</span>
+      <span class="btn mt-3 w-full border border-brand-700 text-brand-700 group-hover:bg-brand-700 group-hover:text-white">Compare prices</span>
     </div>
   </div>
 </article>

@@ -1,0 +1,53 @@
+---
+// A row of product cards that scrolls sideways, with arrow buttons on wider
+// screens. Without JavaScript the row still scrolls by touch or trackpad.
+import type { Category, Product } from "@aip/shared";
+import ProductCard from "./ProductCard.astro";
+import Icon from "./Icon.astro";
+interface Props {
+  id: string;
+  title: string;
+  subtitle?: string;
+  products: Product[];
+  categoryById: Map<string, Category>;
+  more?: { href: string; label: string };
+}
+const { id, title, subtitle, products, categoryById, more } = Astro.props;
+---
+<section class="container-page py-8" aria-labelledby={id} data-carousel>
+  <div class="flex items-end justify-between gap-4 border-b border-slate-200 pb-3 relative after:absolute after:-bottom-px after:left-0 after:h-[3px] after:w-16 after:bg-accent-500">
+    <div>
+      <h2 id={id} class="section-title">{title}</h2>
+      {subtitle && <p class="mt-1 text-sm text-slate-500">{subtitle}</p>}
+    </div>
+    <div class="flex items-center gap-2">
+      {more && <a href={more.href} class="mr-2 hidden text-sm font-semibold text-brand-700 hover:underline sm:inline">{more.label}</a>}
+      {products.length > 0 && (
+        <>
+          <button type="button" class="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 hover:border-brand-700 hover:bg-brand-700 hover:text-white" aria-label={`Scroll ${title} back`} data-prev><Icon name="chevronLeft" class="h-4 w-4" /></button>
+          <button type="button" class="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 hover:border-brand-700 hover:bg-brand-700 hover:text-white" aria-label={`Scroll ${title} forward`} data-next><Icon name="chevronRight" class="h-4 w-4" /></button>
+        </>
+      )}
+    </div>
+  </div>
+  {products.length > 0 ? (
+    <ul class="no-scrollbar -mx-1 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-1 pb-2" data-track>
+      {products.map((p) => (
+        <li class="w-[70%] shrink-0 snap-start sm:w-[45%] md:w-[31%] lg:w-[23.5%] xl:w-[19%]">
+          <ProductCard product={p} category={p.categoryId ? categoryById.get(p.categoryId) : undefined} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <slot name="empty" />
+  )}
+</section>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-carousel]")) {
+    const track = root.querySelector<HTMLElement>("[data-track]");
+    if (!track) continue;
+    const step = () => Math.max(track.clientWidth * 0.8, 200);
+    root.querySelector("[data-prev]")?.addEventListener("click", () => track.scrollBy({ left: -step() }));
+    root.querySelector("[data-next]")?.addEventListener("click", () => track.scrollBy({ left: step() }));
+  }
+</script>

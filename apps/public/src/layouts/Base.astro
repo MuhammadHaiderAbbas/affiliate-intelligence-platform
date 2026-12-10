@@ -3,6 +3,8 @@ import "../styles/global.css";
 import { categoryPath, SECTIONS } from "@aip/shared";
 import { getContent } from "../lib/content";
 import { config } from "../lib/config";
+import { categoryIcon, categoryTint } from "../lib/categories";
+import Icon from "../components/Icon.astro";
 
 interface Props {
   title: string;
@@ -23,11 +25,17 @@ const fullTitle = title === site.brandName ? title : `${title} | ${site.brandNam
 const metaDescription = description ?? site.tagline ?? "Compare prices on checked products.";
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 const nav = [
+  { href: "/", label: "Home" },
   { href: "/products/", label: "Shop all" },
-  ...content.categories.map((c) => ({ href: categoryPath(c.slug), label: c.name })),
   { href: "/deals/", label: "Deals" },
-  ...SECTIONS.filter((s) => s.type === "review" || s.type === "guide" || s.type === "insight").map((s) => ({ href: `/${s.path}/`, label: s.label })),
+  ...SECTIONS.filter((s) => s.type === "review" || s.type === "comparison" || s.type === "guide" || s.type === "insight").map((s) => ({ href: `/${s.path}/`, label: s.label })),
 ];
+const counts = new Map<string, number>();
+for (const p of content.products) if (p.categoryId) counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
+// "FamilyHaven" is shown as "Family" + "Haven" in two colours; other names are shown whole.
+const brandSplit = site.brandName.match(/^(Family)(Haven)$/i);
+const brandFirst = brandSplit ? brandSplit[1] : site.brandName;
+const brandSecond = brandSplit ? brandSplit[2] : "";
 const footerColumns = [
   {
     title: "Shop",
@@ -35,6 +43,7 @@ const footerColumns = [
       { href: "/products/", label: "All products" },
       { href: "/deals/", label: "Deals" },
       { href: "/categories/", label: "Categories" },
+      { href: "/articles/", label: "Articles" },
       { href: "/search/", label: "Search" },
     ],
   },
@@ -89,76 +98,179 @@ const current = Astro.url.pathname;
   </head>
   <body class="flex min-h-screen flex-col bg-white text-slate-800 antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-    <div class="bg-slate-900 px-4 py-1.5 text-center text-xs text-slate-200">
-      Prices compared across trusted retailers · We may earn a commission when you buy ·{" "}
-      <a href="/affiliate-disclosure/" class="underline hover:text-white">How it works</a>
+    <div class="bg-brand-900 text-xs text-brand-100">
+      <div class="container-page flex items-center justify-between gap-4 py-2">
+        <p>
+          Prices compared across trusted retailers. We may earn a commission when you buy.{" "}
+          <a href="/affiliate-disclosure/" class="font-semibold text-white underline-offset-2 hover:underline">How it works</a>
+        </p>
+        <ul class="hidden gap-5 md:flex">
+          <li><a href="/about/" class="hover:text-white">About us</a></li>
+          <li><a href="/methodology/" class="hover:text-white">How we check products</a></li>
+          <li><a href="/affiliate-disclosure/" class="hover:text-white">Affiliate disclosure</a></li>
+        </ul>
+      </div>
     </div>
-    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div class="container-page flex items-center gap-4 py-3">
-        <a href="/" class="flex min-w-0 items-center gap-2 text-lg font-extrabold text-slate-900">
-          <img src="/favicon.svg" alt="" width="32" height="32" />
-          <span class="truncate">{site.brandName}</span>
+    <header class="relative z-40 bg-white shadow-sm md:sticky md:top-0">
+      <div class="container-page flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+        <a href="/" class="flex shrink-0 items-center gap-2.5" aria-label={`${site.brandName} home`}>
+          <img src="/favicon.svg" alt="" width="40" height="40" class="h-10 w-10" />
+          <span class="leading-none">
+            <span class="block text-2xl font-black tracking-tight text-brand-800">
+              {brandFirst}<span class="text-accent-500">{brandSecond}</span>
+            </span>
+            <span class="mt-1 hidden text-[11px] font-medium uppercase tracking-[0.18em] text-slate-500 sm:block">Shop smart for the whole family</span>
+          </span>
         </a>
-        <form action="/search/" method="get" role="search" class="hidden flex-1 md:block">
+        <form action="/search/" method="get" role="search" class="order-last w-full lg:order-none lg:w-auto lg:flex-1">
           <label for="header-q" class="sr-only">Search products</label>
-          <div class="flex overflow-hidden rounded-full border-2 border-brand-700 bg-white">
-            <input id="header-q" name="q" type="search" placeholder="Search products, brands and guides" class="min-w-0 flex-1 px-4 py-2 text-sm focus:outline-none" />
-            <button type="submit" class="bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">Search</button>
+          <div class="flex h-11 overflow-hidden rounded-full border-2 border-brand-700 bg-white focus-within:border-accent-500">
+            <input id="header-q" name="q" type="search" placeholder="Search products, brands and guides…" class="min-w-0 flex-1 px-5 text-sm focus:outline-none" />
+            <button type="submit" class="flex items-center gap-2 bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
+              <Icon name="search" class="h-4 w-4" /><span class="hidden sm:inline">Search</span>
+            </button>
           </div>
         </form>
-        <div class="ml-auto flex items-center gap-2 text-sm">
-          <a href="/search/" class="btn-secondary whitespace-nowrap px-3 md:hidden">Search</a>
+        <nav aria-label="Quick links" class="ml-auto flex items-center gap-1 text-xs font-semibold text-slate-700 lg:ml-0">
+          <a href="/deals/" class="flex flex-col items-center gap-1 rounded-lg px-3 py-1.5 hover:bg-accent-50 hover:text-accent-600">
+            <Icon name="tag" class="h-6 w-6" />Deals
+          </a>
+          <a href="/guides/" class="flex flex-col items-center gap-1 rounded-lg px-3 py-1.5 hover:bg-brand-50 hover:text-brand-700">
+            <Icon name="book" class="h-6 w-6" />Guides
+          </a>
+          <a href="/categories/" class="flex flex-col items-center gap-1 rounded-lg px-3 py-1.5 hover:bg-brand-50 hover:text-brand-700">
+            <Icon name="grid" class="h-6 w-6" />Categories
+          </a>
+        </nav>
+      </div>
+      <div class="bg-brand-700 text-white">
+        <div class="container-page relative flex items-stretch gap-2">
+          <div class="relative shrink-0" data-mega>
+            <button type="button" class="flex h-full items-center gap-2 bg-accent-500 px-4 py-3 text-sm font-bold uppercase tracking-wide hover:bg-accent-600 sm:px-5" aria-expanded="false" aria-controls="mega-menu" data-mega-toggle>
+              <Icon name="menu" class="h-5 w-5" /><span class="hidden sm:inline">Shop by category</span><span class="sm:hidden">Categories</span>
+              <Icon name="chevronDown" class="h-4 w-4" />
+            </button>
+            <div id="mega-menu" class="absolute left-0 top-full z-50 hidden w-[min(92vw,56rem)] rounded-b-xl border border-slate-200 bg-white text-slate-800 shadow-2xl" data-mega-panel>
+              <div class="grid gap-6 p-6 md:grid-cols-[1fr_15rem]">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Departments</p>
+                  {content.categories.length > 0 ? (
+                    <ul class="mt-3 grid gap-1 sm:grid-cols-2">
+                      {content.categories.map((c, i) => (
+                        <li>
+                          <a href={categoryPath(c.slug)} class="flex items-start gap-3 rounded-lg p-2.5 hover:bg-slate-50">
+                            <span class:list={["flex h-10 w-10 shrink-0 items-center justify-center rounded-full", categoryTint(i)]}><Icon name={categoryIcon(c.slug, c.name)} class="h-5 w-5" /></span>
+                            <span>
+                              <span class="block font-semibold text-slate-900">{c.name}</span>
+                              <span class="block text-xs text-slate-500">{c.description ?? `${counts.get(c.id) ?? 0} products`}</span>
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p class="mt-3 text-sm text-slate-600">Departments are on their way.</p>
+                  )}
+                  <a href="/categories/" class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">All categories <Icon name="arrowRight" class="h-4 w-4" /></a>
+                </div>
+                <a href="/deals/" class="group flex flex-col justify-between rounded-xl bg-gradient-to-br from-accent-500 to-rose-500 p-5 text-white">
+                  <span>
+                    <span class="inline-block rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider">Hot right now</span>
+                    <span class="mt-3 block text-2xl font-black leading-tight">Today's best deals</span>
+                    <span class="mt-2 block text-sm text-white/90">The biggest price gaps between retailers, checked this week.</span>
+                  </span>
+                  <span class="mt-6 inline-flex items-center gap-1 text-sm font-bold group-hover:gap-2">Shop deals <Icon name="arrowRight" class="h-4 w-4" /></span>
+                </a>
+              </div>
+            </div>
+          </div>
+          <nav aria-label="Main" class="min-w-0 flex-1">
+            <ul class="no-scrollbar flex h-full items-stretch overflow-x-auto text-sm font-semibold">
+              {nav.map((item) => {
+                const active = item.href === "/" || item.href === "/products/" ? current === item.href : current.startsWith(item.href);
+                return (
+                  <li class="flex">
+                    <a
+                      href={item.href}
+                      class:list={["flex items-center whitespace-nowrap border-b-2 px-3.5 py-3 hover:bg-white/10", active ? "border-accent-500 bg-white/10" : "border-transparent"]}
+                      aria-current={active ? "page" : undefined}
+                    >{item.label}{item.href === "/deals/" && <span class="ml-1.5 rounded bg-accent-500 px-1.5 py-0.5 text-[10px] font-bold uppercase">Hot</span>}</a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
         </div>
       </div>
-      <nav aria-label="Main" class="border-t border-slate-100">
-        <ul class="container-page flex gap-1 overflow-x-auto py-1.5 text-sm font-medium text-slate-700">
-          {nav.map((item) => {
-            const active = item.href === "/products/" ? current === item.href : current.startsWith(item.href);
-            return (
-              <li>
-                <a
-                  href={item.href}
-                  class:list={["block whitespace-nowrap rounded-full px-3 py-1.5 hover:bg-brand-50 hover:text-brand-700", active && "bg-brand-50 text-brand-700", item.href === "/deals/" && "font-semibold text-accent-600"]}
-                  aria-current={active ? "page" : undefined}
-                >{item.label}</a>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
     </header>
     {demo && (
       <div class="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900" role="status">
         Demo content: products, brands and retailers in this preview are fictional. Connect Supabase to publish real products.
       </div>
     )}
-    <main id="main" class="flex-1 bg-slate-50/50">
+    <main id="main" class="flex-1 bg-slate-50">
       <slot />
     </main>
-    <footer class="border-t border-slate-800 bg-slate-900 text-slate-300">
+    <footer class="bg-brand-900 text-brand-100">
+      <div class="border-b border-white/10">
+        <ul class="container-page grid gap-6 py-8 text-sm sm:grid-cols-2 lg:grid-cols-4" aria-label="Why shop with us">
+          {[
+            { icon: "shield", title: "Checked products", text: "Researched against independent sources" },
+            { icon: "clock", title: "Fresh prices", text: "Never shown as current after 7 days" },
+            { icon: "scale", title: "Compare retailers", text: "Every price side by side" },
+            { icon: "heart", title: "No extra cost", text: "You never pay more for using us" },
+          ].map((f) => (
+            <li class="flex items-center gap-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-accent-500"><Icon name={f.icon} class="h-5 w-5" /></span>
+              <span><span class="block font-semibold text-white">{f.title}</span><span class="block text-xs">{f.text}</span></span>
+            </li>
+          ))}
+        </ul>
+      </div>
       <div class="container-page grid gap-8 py-12 text-sm md:grid-cols-5">
         <div class="md:col-span-2">
-          <p class="text-lg font-bold text-white">{site.brandName}</p>
-          <p class="mt-3 max-w-md">
+          <p class="text-2xl font-black text-white">{brandFirst}<span class="text-accent-500">{brandSecond}</span></p>
+          <p class="mt-3 max-w-md leading-relaxed">
             We list products we have checked and compare prices from retailers. Links to retailers are affiliate links: if
             you buy through them we may earn a commission, at no extra cost to you. It never changes which products we
-            list or recommend. <a href="/affiliate-disclosure/" class="text-white underline">Read our disclosure</a>.
+            list or recommend. <a href="/affiliate-disclosure/" class="text-white underline">Read our affiliate disclosure</a>.
           </p>
         </div>
         {footerColumns.map((col) => (
           <nav aria-label={col.title}>
-            <p class="font-semibold text-white">{col.title}</p>
-            <ul class="mt-3 space-y-2">
+            <p class="font-bold uppercase tracking-wider text-white">{col.title}</p>
+            <ul class="mt-4 space-y-2.5">
               {col.links.map((l) => <li><a href={l.href} class="hover:text-white">{l.label}</a></li>)}
             </ul>
           </nav>
         ))}
       </div>
-      <p class="container-page border-t border-slate-800 py-6 text-xs text-slate-400">
+      <p class="container-page border-t border-white/10 py-6 text-xs text-brand-200">
         © {new Date().getUTCFullYear()} {site.brandName}. We are not a retailer: you buy from the retailer you choose. Prices
         and availability change; check the retailer before you buy.
       </p>
     </footer>
+    <script>
+      // "Shop by category" menu: opens on click or tap, closes on Escape or a click outside.
+      for (const root of document.querySelectorAll<HTMLElement>("[data-mega]")) {
+        const button = root.querySelector<HTMLButtonElement>("[data-mega-toggle]")!;
+        const panel = root.querySelector<HTMLElement>("[data-mega-panel]")!;
+        const set = (open: boolean) => {
+          button.setAttribute("aria-expanded", String(open));
+          panel.classList.toggle("hidden", !open);
+        };
+        button.addEventListener("click", () => set(button.getAttribute("aria-expanded") !== "true"));
+        document.addEventListener("click", (e) => {
+          if (!root.contains(e.target as Node)) set(false);
+        });
+        root.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            set(false);
+            button.focus();
+          }
+        });
+      }
+    </script>
     {config.cfAnalyticsToken && (
       <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: config.cfAnalyticsToken })}></script>
     )}

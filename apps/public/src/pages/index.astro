@@ -2,118 +2,171 @@
 import Base from "../layouts/Base.astro";
 import ArticleCard from "../components/ArticleCard.astro";
 import CategoryTile from "../components/CategoryTile.astro";
-import ProductCard from "../components/ProductCard.astro";
-import { offerStats } from "@aip/shared";
+import HeroSlider, { type Slide } from "../components/HeroSlider.astro";
+import ProductCarousel from "../components/ProductCarousel.astro";
+import Icon from "../components/Icon.astro";
+import { categoryPath, offerStats } from "@aip/shared";
 import { getContent, indexContent } from "../lib/content";
+import { categoryIcon } from "../lib/categories";
 
 const content = await getContent();
 const { categoryById } = indexContent(content);
-const withStats = content.products.map((p) => ({ product: p, stats: offerStats(p) }));
+const { products, categories } = content;
+const brand = content.site.brandName;
+const withStats = products.map((p) => ({ product: p, stats: offerStats(p) }));
 const deals = withStats
   .filter((x) => x.stats.saving > 0)
   .sort((a, b) => b.stats.saving - a.stats.saving)
-  .slice(0, 4);
-const dealIds = new Set(deals.map((d) => d.product.id));
-const popular = withStats.filter((x) => !dealIds.has(x.product.id) && x.stats.best).slice(0, 8);
+  .slice(0, 12)
+  .map((x) => x.product);
+const newest = [...products]
+  .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+  .slice(0, 12);
 const counts = new Map<string, number>();
-for (const p of content.products) if (p.categoryId) counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
-const guides = content.articles.slice(0, 3);
-const categoryOf = (categoryId: string | null) => (categoryId ? categoryById.get(categoryId) : undefined);
-const trust = [
-  { title: "Checked products", text: "Every listing is researched against independent sources first." },
-  { title: "Fresh prices", text: "Prices older than seven days are never shown as current." },
-  { title: "Compare retailers", text: "See every retailer side by side and buy where it suits you." },
-  { title: "No extra cost", text: "We may earn a commission; you never pay more for using us." },
+for (const p of products) if (p.categoryId) counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
+const articles = content.articles.slice(0, 3);
+
+const cat = (i: number) => categories[i];
+const slides: Slide[] = [
+  {
+    eyebrow: "Welcome to " + brand,
+    title: "Everything your family needs, at the best price",
+    text: "We check the products, compare trusted retailers side by side and send you to the cheapest one.",
+    cta: { href: "/products/", label: "Start shopping" },
+    secondary: { href: "/categories/", label: "Browse categories" },
+    theme: "from-brand-800 via-brand-700 to-brand-600",
+    icons: ["home", "coffee", "headphones", "heart"],
+  },
+  {
+    eyebrow: "Deals of the week",
+    title: "Same product. Lower price.",
+    text: "See the biggest price gaps between retailers right now, with prices checked in the last seven days.",
+    cta: { href: "/deals/", label: "Shop deals" },
+    theme: "from-accent-600 via-accent-500 to-rose-400",
+    icons: ["tag", "bolt", "scale", "shield"],
+  },
+  {
+    eyebrow: "Buying advice",
+    title: "Not sure what to buy? We'll help.",
+    text: "Honest guides and side-by-side comparisons, so you choose once and choose well.",
+    cta: { href: "/guides/", label: "Read our guides" },
+    secondary: { href: "/comparisons/", label: "Comparisons" },
+    theme: "from-teal-700 via-teal-600 to-emerald-500",
+    icons: ["book", "bulb", "watch", "chair"],
+  },
 ];
+const sideBanners = [
+  { href: "/deals/", eyebrow: "Save more", title: "Hot deals", text: "Biggest price drops", cta: "Shop now", icon: "tag", theme: "from-amber-100 to-orange-200 text-orange-950" },
+  { href: "/articles/", eyebrow: "Tips & ideas", title: "Family life, made easier", text: "Fresh articles every week", cta: "Read now", icon: "heart", theme: "from-sky-100 to-indigo-200 text-indigo-950" },
+];
+const promoThemes = ["from-rose-500 to-accent-500", "from-brand-700 to-sky-600", "from-emerald-600 to-teal-500"];
+const promos = [0, 1, 2]
+  .map((i) => cat(i))
+  .filter((c) => c !== undefined)
+  .map((c, i) => ({
+    href: categoryPath(c.slug),
+    eyebrow: "Shop the range",
+    title: c.name,
+    text: c.description ?? `Checked ${c.name.toLowerCase()} picks, prices compared.`,
+    icon: categoryIcon(c.slug, c.name),
+    theme: promoThemes[i]!,
+  }));
 ---
-<Base title={content.site.brandName} description={content.site.tagline ?? undefined}>
-  <section class="bg-gradient-to-br from-brand-800 via-brand-700 to-emerald-600 text-white">
-    <div class="container-page grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
-      <div>
-        <p class="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">Prices checked in the last 7 days</p>
-        <h1 class="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">Shop smarter. Pay the best price.</h1>
-        <p class="mt-4 max-w-xl text-lg text-emerald-50">
-          Products we have checked, with prices from trusted retailers side by side. Find what you need and buy it for less.
-        </p>
-        <form action="/search/" method="get" role="search" class="mt-8 flex max-w-xl overflow-hidden rounded-full bg-white shadow-lg">
-          <label for="hero-q" class="sr-only">Search products</label>
-          <input id="hero-q" name="q" type="search" placeholder="What are you shopping for?" class="min-w-0 flex-1 px-5 py-3 text-slate-900 focus:outline-none" />
-          <button type="submit" class="bg-accent-500 px-6 font-semibold text-white hover:bg-accent-600">Search</button>
-        </form>
-        <div class="mt-6 flex flex-wrap gap-3">
-          <a href="/deals/" class="btn bg-white text-brand-800 hover:bg-brand-50">Shop deals</a>
-          <a href="/products/" class="btn border border-white/60 text-white hover:bg-white/10">Shop all products</a>
-        </div>
+<Base title={brand} description={content.site.tagline ?? `Shop smart for the whole family: checked products and prices compared across trusted retailers.`}>
+  <section class="container-page grid gap-4 pt-6 lg:grid-cols-[1fr_18rem]">
+    <HeroSlider slides={slides} />
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+      {sideBanners.map((b) => (
+        <a href={b.href} class:list={["group relative flex flex-col justify-center overflow-hidden rounded-2xl bg-gradient-to-br p-6", b.theme]}>
+          <span class="text-xs font-bold uppercase tracking-wider opacity-70">{b.eyebrow}</span>
+          <span class="mt-1 block max-w-[11rem] text-2xl font-black leading-tight">{b.title}</span>
+          <span class="mt-1 block text-sm opacity-80">{b.text}</span>
+          <span class="mt-4 inline-flex items-center gap-1 text-sm font-bold group-hover:gap-2">{b.cta} <Icon name="arrowRight" class="h-4 w-4" /></span>
+          <span class="absolute -bottom-4 -right-4 opacity-20 transition group-hover:scale-110" aria-hidden="true"><Icon name={b.icon} class="h-32 w-32" /></span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  {categories.length > 0 && (
+    <section class="container-page py-10" aria-labelledby="shop-by-category">
+      <div class="text-center">
+        <h2 id="shop-by-category" class="section-title">Shop by category</h2>
+        <p class="mt-1 text-sm text-slate-500">Find what you need, department by department</p>
       </div>
-      {deals[0] && (
-        <div class="hidden lg:block">
-          <div class="mx-auto max-w-sm rotate-1 text-slate-800">
-            <ProductCard product={deals[0].product} category={categoryOf(deals[0].product.categoryId)} />
+      <div class="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {categories.slice(0, 10).map((c, i) => <CategoryTile category={c} count={counts.get(c.id) ?? 0} index={i} />)}
+      </div>
+    </section>
+  )}
+
+  {products.length > 0 ? (
+    <>
+      {deals.length > 0 && (
+        <ProductCarousel id="top-deals" title="Top deals" subtitle="The biggest gaps between retailers right now. Buy at the cheapest." products={deals} categoryById={categoryById} more={{ href: "/deals/", label: "See all deals" }} />
+      )}
+      {promos.length > 0 && (
+        <section class="container-page grid gap-4 py-6 md:grid-cols-3" aria-label="Featured departments">
+          {promos.map((p) => (
+            <a href={p.href} class:list={["group relative overflow-hidden rounded-2xl bg-gradient-to-r p-6 text-white", p.theme]}>
+              <span class="text-xs font-bold uppercase tracking-wider text-white/80">{p.eyebrow}</span>
+              <span class="mt-1 block text-2xl font-black">{p.title}</span>
+              <span class="mt-1 block max-w-[15rem] text-sm text-white/90">{p.text}</span>
+              <span class="mt-4 inline-flex items-center gap-1 text-sm font-bold group-hover:gap-2">Shop now <Icon name="arrowRight" class="h-4 w-4" /></span>
+              <span class="absolute -right-3 top-1/2 -translate-y-1/2 opacity-25 transition group-hover:scale-110" aria-hidden="true"><Icon name={p.icon} class="h-28 w-28" /></span>
+            </a>
+          ))}
+        </section>
+      )}
+      <ProductCarousel id="new-arrivals" title="New arrivals" subtitle="The latest products to pass our checks." products={newest} categoryById={categoryById} more={{ href: "/products/", label: "Shop all" }} />
+    </>
+  ) : (
+    <section class="container-page py-6" aria-labelledby="coming-soon">
+      <div class="grid items-center gap-8 overflow-hidden rounded-2xl border border-slate-200 bg-white p-8 sm:p-10 md:grid-cols-[1fr_auto]">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-accent-600">Opening soon</p>
+          <h2 id="coming-soon" class="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">Our shelves are being stocked</h2>
+          <p class="mt-3 max-w-2xl text-slate-600">
+            We're checking the first products right now. Each one appears here with prices from trusted retailers as soon as it
+            passes our checks. In the meantime, read our latest advice or see how we choose what to list.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="/articles/" class="btn-primary px-5 py-2.5">Read articles</a>
+            <a href="/methodology/" class="btn-secondary px-5 py-2.5">How we check products</a>
           </div>
         </div>
-      )}
-    </div>
-  </section>
-
-  <section class="border-b border-slate-200 bg-white" aria-label="Why shop with us">
-    <ul class="container-page grid gap-4 py-6 sm:grid-cols-2 lg:grid-cols-4">
-      {trust.map((t) => (
-        <li class="flex gap-3">
-          <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white" aria-hidden="true">✓</span>
-          <span><span class="block font-semibold text-slate-900">{t.title}</span><span class="block text-sm text-slate-600">{t.text}</span></span>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  {content.categories.length > 0 && (
-    <section class="container-page py-12" aria-labelledby="shop-by-category">
-      <div class="flex items-end justify-between gap-4">
-        <h2 id="shop-by-category" class="text-2xl font-bold text-slate-900">Shop by category</h2>
-        <a href="/categories/" class="text-sm font-semibold text-brand-700 hover:underline">All categories</a>
-      </div>
-      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {content.categories.map((c) => <CategoryTile category={c} count={counts.get(c.id) ?? 0} />)}
-      </div>
-    </section>
-  )}
-
-  {deals.length > 0 && (
-    <section class="container-page py-8" aria-labelledby="top-deals">
-      <div class="flex items-end justify-between gap-4">
-        <div>
-          <h2 id="top-deals" class="text-2xl font-bold text-slate-900">Top deals</h2>
-          <p class="text-sm text-slate-600">The biggest gaps between retailers right now. Buy at the cheapest.</p>
+        <div class="hidden grid-cols-3 gap-3 md:grid" aria-hidden="true">
+          {["headphones", "coffee", "chair", "bulb", "watch", "home"].map((icon, i) => (
+            <span class:list={["flex h-20 w-20 items-center justify-center rounded-2xl", i % 2 ? "bg-accent-50 text-accent-500" : "bg-brand-50 text-brand-600"]}><Icon name={icon} class="h-9 w-9" /></span>
+          ))}
         </div>
-        <a href="/deals/" class="text-sm font-semibold text-brand-700 hover:underline">See all deals</a>
-      </div>
-      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {deals.map(({ product }) => <ProductCard product={product} category={categoryOf(product.categoryId)} />)}
       </div>
     </section>
   )}
 
-  <section class="container-page py-8" aria-labelledby="popular">
-    <div class="flex items-end justify-between gap-4">
-      <h2 id="popular" class="text-2xl font-bold text-slate-900">Popular products</h2>
-      <a href="/products/" class="text-sm font-semibold text-brand-700 hover:underline">Shop all</a>
-    </div>
-    {popular.length === 0 && deals.length === 0 ? (
-      <p class="mt-6 text-slate-600">No products are listed yet. New products appear here as soon as they pass our checks.</p>
-    ) : (
-      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {popular.map(({ product }) => <ProductCard product={product} category={categoryOf(product.categoryId)} />)}
+  <section class="container-page py-8" aria-labelledby="why-us">
+    <div class="relative overflow-hidden rounded-2xl bg-brand-900 px-8 py-10 text-white sm:px-12">
+      <div class="relative z-10 grid items-center gap-6 md:grid-cols-[1fr_auto]">
+        <div>
+          <h2 id="why-us" class="text-2xl font-black sm:text-3xl">Compare before you buy</h2>
+          <p class="mt-2 max-w-2xl text-brand-100">
+            We never sell anything ourselves. We list products we've checked and show every retailer's price side by side, so
+            you buy from whoever is cheapest. We may earn a commission; you never pay more.
+          </p>
+        </div>
+        <a href="/affiliate-disclosure/" class="btn shrink-0 bg-accent-500 px-6 py-3 text-white hover:bg-accent-600">How we earn money</a>
       </div>
-    )}
+      <span class="absolute -right-8 -top-8 text-white/5" aria-hidden="true"><Icon name="scale" class="h-56 w-56" /></span>
+    </div>
   </section>
 
-  {guides.length > 0 && (
-    <section class="container-page py-12" aria-labelledby="buying-advice">
-      <div class="flex items-end justify-between gap-4">
-        <h2 id="buying-advice" class="text-2xl font-bold text-slate-900">Latest articles and advice</h2>
+  {articles.length > 0 && (
+    <section class="container-page py-10" aria-labelledby="buying-advice">
+      <div class="flex items-end justify-between gap-4 border-b border-slate-200 pb-3 relative after:absolute after:-bottom-px after:left-0 after:h-[3px] after:w-16 after:bg-accent-500">
+        <h2 id="buying-advice" class="section-title">Latest articles and advice</h2>
         <a href="/articles/" class="text-sm font-semibold text-brand-700 hover:underline">All articles</a>
       </div>
-      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{guides.map((a) => <ArticleCard article={a} />)}</div>
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{articles.map((a) => <ArticleCard article={a} />)}</div>
     </section>
   )}
 </Base>
