@@ -1,0 +1,88 @@
+name: Publish AI articles
+
+# Writes, reviews and publishes one article per slot with the Claude API:
+# morning (08:00-11:00 UK time) and noon (12:00-15:00 UK time).
+#
+# GitHub cron runs in UTC and can start late, so it fires at several times; the
+# script maps each run to a UK slot and publishes at most once per slot per day
+# (the database enforces this). Later runs in the same window retry a failed
+# slot, up to 4 attempts.
+#
+# Needs the repository secrets ANTHROPIC_API_KEY and SUPABASE_SERVICE_ROLE_KEY
+# and the variable PUBLIC_SUPABASE_URL. See docs/AI_ARTICLES.md.
+
+on:
+  schedule:
+    # Morning: 08:05 UK in winter (GMT) / summer (BST); retry later in the window.
+    - cron: "5 7,8 * * *"
+    - cron: "35 9 * * *"
+    # Noon: 12:05 UK in winter / summer; retry later in the window.
+    - cron: "5 11,12 * * *"
+    - cron: "35 13 * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Slot to run. auto = the current UK window; manual = an extra article now."
+        type: choice
+        options: [auto, morning, noon, manual]
+        default: manual
+      dry_run:
+        description: "Write and review only; save nothing."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-articles
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # only to send the content-changed event that rebuilds the site
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          HAS_DB: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' && vars.PUBLIC_SUPABASE_URL != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ] || [ "$HAS_DB" != "true" ]; then
+            echo "::warning::AI articles are not set up yet: add the ANTHROPIC_API_KEY and SUPABASE_SERVICE_ROLE_KEY secrets and the PUBLIC_SUPABASE_URL variable."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.config.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.config.outputs.ready == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.config.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile --filter @aip/article-engine
+      - name: Write, review and publish
+        id: run
+        if: steps.config.outputs.ready == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ARTICLE_SLOT: ${{ inputs.slot || 'auto' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: node packages/article-engine/src/cli.ts
+      - name: Rebuild the public site
+        if: steps.run.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=content-changed

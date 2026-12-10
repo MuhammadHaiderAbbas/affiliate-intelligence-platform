@@ -61,6 +61,18 @@ export interface Article {
   updatedAt: string;
   products: Array<{ productId: string; position: number; verdict: string | null }>;
   sources: ArticleSource[];
+  /** Fields below are set on AI articles; older rows and demo content may omit them. */
+  origin?: "staff" | "pipeline" | "ai";
+  tags?: string[];
+  faq?: ArticleFaq[];
+  coverImageUrl?: string | null;
+  coverImageAlt?: string | null;
+  readingMinutes?: number | null;
+}
+
+export interface ArticleFaq {
+  question: string;
+  answer: string;
 }
 
 export interface Disclosure {

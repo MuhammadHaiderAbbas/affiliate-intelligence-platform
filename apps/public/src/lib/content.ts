@@ -9,6 +9,9 @@ type Row = Record<string, unknown>;
 
 let cache: Promise<SiteContent> | null = null;
 
+const ARTICLE_COLUMNS = "id, type, title, slug, excerpt, body_md, seo_title, seo_description, author_label, published_at, updated_at, article_products(product_id, position, verdict), article_sources(position, url, title)";
+const AI_ARTICLE_COLUMNS = "origin, tags, faq, cover_image_url, cover_image_alt, reading_minutes";
+
 export function getContent(): Promise<SiteContent> {
   cache ??= load();
   return cache;
@@ -47,7 +50,8 @@ async function load(): Promise<SiteContent> {
     all("categories", "id, name, slug, description, risk_class, sort_order", "sort_order"),
     all("products", "id, category_id, brand, name, slug, summary, description, image_url, last_verified_at, published_at", "name"),
     all("product_offers", "id, product_id, price, currency, availability, last_checked_at, url, merchants(name), affiliate_links(slug, status)"),
-    all("articles", "id, type, title, slug, excerpt, body_md, seo_title, seo_description, author_label, published_at, updated_at, article_products(product_id, position, verdict), article_sources(position, url, title)"),
+    // AI article columns arrive with migration 20261210001300; fall back if it is not applied yet.
+    all("articles", `${ARTICLE_COLUMNS}, ${AI_ARTICLE_COLUMNS}`).catch(() => all("articles", ARTICLE_COLUMNS)),
     all("disclosures", "key, title, body_md"),
   ]);
 
@@ -111,6 +115,14 @@ async function load(): Promise<SiteContent> {
       sources: ((a.article_sources as Row[]) ?? [])
         .map((s) => ({ position: Number(s.position), url: String(s.url), title: str(s.title) }))
         .sort((x, y) => x.position - y.position),
+      origin: (str(a.origin) ?? "staff") as Article["origin"],
+      tags: Array.isArray(a.tags) ? (a.tags as unknown[]).map(String) : [],
+      faq: Array.isArray(a.faq)
+        ? (a.faq as Row[]).filter((f) => str(f?.question) && str(f?.answer)).map((f) => ({ question: String(f.question), answer: String(f.answer) }))
+        : [],
+      coverImageUrl: str(a.cover_image_url),
+      coverImageAlt: str(a.cover_image_alt),
+      readingMinutes: num(a.reading_minutes),
     }))
     .sort((x, y) => (y.publishedAt ?? "").localeCompare(x.publishedAt ?? ""));
   const disclosures: Disclosure[] = disclosureRows.map((d) => ({

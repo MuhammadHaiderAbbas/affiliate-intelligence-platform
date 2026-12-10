@@ -41,6 +41,7 @@ const router = createBrowserRouter([
       { path: "agents", lazy: () => import("./pages/Agents").then((m) => ({ Component: m.Agents })) },
       { path: "affiliates", lazy: () => import("./pages/Affiliates").then((m) => ({ Component: m.Affiliates })) },
       { path: "editorial", lazy: () => import("./pages/Editorial").then((m) => ({ Component: m.Editorial })) },
+      { path: "ai-articles", lazy: () => import("./pages/AiArticles").then((m) => ({ Component: m.AiArticles })) },
       { path: "publishing", lazy: () => import("./pages/Publishing").then((m) => ({ Component: m.Publishing })) },
       { path: "analytics", lazy: () => import("./pages/Analytics").then((m) => ({ Component: m.Analytics })) },
       { path: "billing", lazy: () => import("./pages/Billing").then((m) => ({ Component: m.Billing })) },

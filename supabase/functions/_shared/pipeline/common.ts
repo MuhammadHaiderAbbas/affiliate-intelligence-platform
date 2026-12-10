@@ -86,4 +86,5 @@ export const TYPE_PATHS: Record<string, string> = {
   guide: "guides",
   alternatives: "alternatives",
   deal: "deals",
+  insight: "articles",
 };

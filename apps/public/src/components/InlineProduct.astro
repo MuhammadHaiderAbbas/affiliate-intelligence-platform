@@ -1,0 +1,22 @@
+---
+// A product placed inside an article with [[product:slug]]: photo, summary and
+// live retailer prices with tracked (affiliate) buy links.
+import { productFullName, productPath, type Product } from "@aip/shared";
+import BuyBox from "./BuyBox.astro";
+import ProductImage from "./ProductImage.astro";
+interface Props {
+  product: Product;
+}
+const { product } = Astro.props;
+const name = productFullName(product);
+---
+<aside class="not-prose my-8 grid gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[180px_1fr]" aria-label={name}>
+  <a href={productPath(product.slug)} class="block"><ProductImage product={product} /></a>
+  <div class="min-w-0">
+    <p class="text-xs font-semibold uppercase tracking-wide text-brand-700">Featured product</p>
+    <h3 class="mt-1 text-lg font-semibold text-slate-900"><a href={productPath(product.slug)} class="hover:text-brand-700">{name}</a></h3>
+    {product.summary && <p class="mt-1 text-sm text-slate-600">{product.summary}</p>}
+    <div class="mt-3"><BuyBox offers={product.offers} productName={name} /></div>
+    <a href={productPath(product.slug)} class="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline">Photos, video and full specifications</a>
+  </div>
+</aside>

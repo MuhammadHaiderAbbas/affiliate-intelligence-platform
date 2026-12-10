@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linkSourceReferences, markdownToText, renderMarkdown } from "./markdown.ts";
+import * as markdownModule from "./markdown.ts";
 
 describe("renderMarkdown", () => {
   it("escapes raw HTML instead of rendering it", () => {
@@ -41,5 +42,20 @@ describe("linkSourceReferences", () => {
 describe("markdownToText", () => {
   it("strips formatting", () => {
     expect(markdownToText("## Title\n\n**Bold** [link](https://x.test) `code`")).toBe("Title Bold link code");
+  });
+});
+
+describe("splitProductMarkers", () => {
+  it("splits on marker lines only", () => {
+    const { splitProductMarkers } = markdownModule;
+    expect(splitProductMarkers("Intro\n\n[[product:air-fryer]]\n\nMore [[product:inline]] text\n[[product:knife]]")).toEqual([
+      { kind: "markdown", text: "Intro\n\n" },
+      { kind: "product", slug: "air-fryer" },
+      { kind: "markdown", text: "\n\nMore [[product:inline]] text\n" },
+      { kind: "product", slug: "knife" },
+    ]);
+  });
+  it("strips markers from plain text", () => {
+    expect(markdownModule.markdownToText("A\n[[product:x-y]]\nB")).toBe("A B");
   });
 });

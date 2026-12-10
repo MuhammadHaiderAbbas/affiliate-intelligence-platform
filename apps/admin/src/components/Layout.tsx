@@ -11,6 +11,7 @@ export const NAV = [
   { to: "/admin/agents", label: "Agents" },
   { to: "/admin/affiliates", label: "Affiliates" },
   { to: "/admin/editorial", label: "Editorial" },
+  { to: "/admin/ai-articles", label: "AI articles" },
   { to: "/admin/publishing", label: "Publishing" },
   { to: "/admin/analytics", label: "Analytics" },
   { to: "/admin/billing", label: "Billing" },

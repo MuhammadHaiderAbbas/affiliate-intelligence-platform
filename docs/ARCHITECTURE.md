@@ -36,6 +36,7 @@ Migrations in `supabase/migrations` run in order:
 | `1000_dashboard_api` | `admin_*` functions used by the dashboard, `get_report`, `subscriber_opportunities` |
 | `1100_reference_data` | Queues, schedules, settings, policy rules, disclosures, agents (all environments) |
 | `1200_scheduling` | pg_cron jobs, the worker secret in Vault, housekeeping |
+| `1300_ai_articles` | AI article columns, generation runs (one per UK slot per day), publish/unpublish functions |
 
 `supabase/seed.sql` holds fictional demo data for local development only.
 `supabase/tests/database` holds the pgTAP tests (`supabase test db`).

@@ -1,0 +1,16 @@
+{
+  "name": "@aip/article-engine",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Writes, reviews and publishes AI articles with the Claude API. Run by GitHub Actions twice a day.",
+  "scripts": {
+    "run": "node src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "@supabase/supabase-js": "2.120.0",
+    "zod": "^4.6.7"
+  }
+}

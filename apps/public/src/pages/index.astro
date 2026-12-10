@@ -110,8 +110,8 @@ const trust = [
   {guides.length > 0 && (
     <section class="container-page py-12" aria-labelledby="buying-advice">
       <div class="flex items-end justify-between gap-4">
-        <h2 id="buying-advice" class="text-2xl font-bold text-slate-900">Buying advice</h2>
-        <a href="/guides/" class="text-sm font-semibold text-brand-700 hover:underline">All guides</a>
+        <h2 id="buying-advice" class="text-2xl font-bold text-slate-900">Latest articles and advice</h2>
+        <a href="/articles/" class="text-sm font-semibold text-brand-700 hover:underline">All articles</a>
       </div>
       <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{guides.map((a) => <ArticleCard article={a} />)}</div>
     </section>
