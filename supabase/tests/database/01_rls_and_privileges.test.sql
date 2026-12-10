@@ -1,5 +1,5 @@
 -- Every browser-reachable table is protected, and browser roles have no
--- access to the private and billing schemas.
+-- access to the private schema.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -18,8 +18,7 @@ select is_empty(
 
 select ok(not has_schema_privilege('anon', 'private', 'usage'), 'anon cannot use the private schema');
 select ok(not has_schema_privilege('authenticated', 'private', 'usage'), 'authenticated cannot use the private schema');
-select ok(not has_schema_privilege('anon', 'billing', 'usage'), 'anon cannot use the billing schema');
-select ok(not has_schema_privilege('authenticated', 'billing', 'usage'), 'authenticated cannot use the billing schema');
+select hasnt_schema('billing', 'the subscription billing schema is gone');
 
 select ok(not has_table_privilege('anon', 'public.aip_agent_runs', 'select'), 'anon cannot read agent runs');
 select ok(not has_table_privilege('anon', 'public.evidence', 'select'), 'anon cannot read evidence');
@@ -33,8 +32,8 @@ select ok(not has_table_privilege('authenticated', 'public.publication_events', 
 select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
-  array['has_any_role', 'is_staff', 'can_edit_content', 'aip_is_admin', 'is_owner', 'list_paid_reports'],
-  'anon can execute only the RLS helpers and the paid report list'
+  array['has_any_role', 'is_staff', 'can_edit_content', 'aip_is_admin', 'is_owner'],
+  'anon can execute only the RLS helpers'
 );
 
 select ok(not has_function_privilege('authenticated', 'public.bootstrap_owner(uuid)', 'execute'),

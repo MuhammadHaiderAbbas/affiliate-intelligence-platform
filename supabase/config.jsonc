@@ -468,11 +468,6 @@
   // Authentication is done inside each function (see _shared/auth.ts), which
   // works with both legacy JWT keys and the newer publishable/secret keys.
   "functions": {
-    "stripe-checkout": { "verify_jwt": false },
-    "stripe-webhook": { "verify_jwt": false },
-    "stripe-portal": { "verify_jwt": false },
-    "stripe-subscription-sync": { "verify_jwt": false },
-    "stripe-refund-request": { "verify_jwt": false },
     "discovery-start": { "verify_jwt": false },
     "job-worker": { "verify_jwt": false },
     "track-click": { "verify_jwt": false }

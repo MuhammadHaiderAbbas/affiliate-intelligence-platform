@@ -9,7 +9,7 @@ interface Staff { user_id: string; email: string; display_name: string | null; r
 interface Found { user_id: string; email: string; created_at: string; last_sign_in_at: string | null }
 
 const ROLES = [
-  { role: "owner", description: "Everything, including roles and billing." },
+  { role: "owner", description: "Everything, including staff roles." },
   { role: "admin", description: "Settings, catalogue, publishing, refunds and the emergency stop." },
   { role: "editor", description: "Edit and submit articles; cannot change live pages." },
   { role: "viewer", description: "Read-only access to the dashboard." },
@@ -38,7 +38,7 @@ export function Users() {
     confirm(`Remove the ${role} role?`) && action.run(() => rpc("admin_revoke_role", { target_user: userId, target_role: role }), `Removed ${role}.`, staff.reload);
 
   return (
-    <Page title="Users" description="Access is private: public sign-up is off, and only accounts with a staff role can use this dashboard. Customers (subscribers) need no role.">
+    <Page title="Users" description="Access is private: public sign-up is off, and only accounts with a staff role can use this dashboard.">
       <ActionStatus action={action} />
       <Card title="Staff">
         <LoadState loading={staff.loading} error={staff.error}>

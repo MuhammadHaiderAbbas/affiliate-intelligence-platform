@@ -22,7 +22,6 @@ select throws_ok($$ select * from public.discovery_jobs $$, '42501', null, 'anon
 select throws_ok($$ select * from public.research_reports $$, '42501', null, 'anon cannot read research reports directly');
 select throws_ok($$ insert into public.categories (name, slug) values ('x', 'x') $$, '42501', null, 'anon cannot insert');
 select throws_ok($$ select public.admin_overview() $$, '42501', null, 'anon cannot call dashboard functions');
-select lives_ok($$ select * from public.list_paid_reports() $$, 'anon can list paid reports');
 select is(public.is_staff(), false, 'anon is not staff');
 
 reset role;

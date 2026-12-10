@@ -51,10 +51,6 @@ function cloudflarePagesFiles() {
           "  X-Frame-Options: DENY",
           "/_astro/*",
           "  Cache-Control: public, max-age=31536000, immutable",
-          "/account/*",
-          "  X-Robots-Tag: noindex",
-          "/billing/*",
-          "  X-Robots-Tag: noindex",
           "",
         ].join("\n"));
       },

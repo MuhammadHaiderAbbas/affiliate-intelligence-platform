@@ -6,12 +6,16 @@ export class HttpError extends Error {
   }
 }
 
+// The live site and its admin dashboard (https://familyhaven.online/admin/),
+// plus the GitHub Pages address that redirects to it. Always allowed, so a
+// stale PUBLIC_SITE_URL secret cannot lock the dashboard out.
+const SITE_ORIGINS = ["https://familyhaven.online", "https://www.familyhaven.online", "https://muhammadhaiderabbas.github.io"];
+
 function allowedOrigin(req: Request): string {
-  const configured = [env("PUBLIC_SITE_URL"), env("ADMIN_SITE_URL"), ...(env("ALLOWED_ORIGINS")?.split(",") ?? [])]
+  const configured = [env("PUBLIC_SITE_URL"), env("ADMIN_SITE_URL"), ...(env("ALLOWED_ORIGINS")?.split(",") ?? []), ...SITE_ORIGINS]
     .filter((o): o is string => !!o)
     .map((o) => o.trim().replace(/\/+$/, ""));
   const origin = req.headers.get("origin") ?? "";
-  if (configured.length === 0) return "*";
   if (configured.includes(origin)) return origin;
   // Local development servers.
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;

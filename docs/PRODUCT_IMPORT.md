@@ -61,7 +61,7 @@ repository or printed in logs.
    - `ADMIN_PASSWORD`: at least 12 characters, with upper case, lower case
      and a number. Keep it in a password manager.
 3. Open **Actions → Create admin account → Run workflow**.
-4. Sign in at **https://muhammadhaiderabbas.github.io/affiliate-intelligence-platform/admin/**
+4. Sign in at **https://familyhaven.online/admin/**
    with that email and password.
 
 Forgot the password? Change the `ADMIN_PASSWORD` secret and run the workflow
