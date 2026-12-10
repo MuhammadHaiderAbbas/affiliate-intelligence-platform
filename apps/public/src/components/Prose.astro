@@ -1,0 +1,9 @@
+---
+import { renderMarkdown } from "@aip/shared";
+interface Props {
+  markdown: string;
+}
+// renderMarkdown escapes raw HTML and filters link schemes, so set:html is safe here.
+const html = renderMarkdown(Astro.props.markdown);
+---
+<div class="prose prose-slate max-w-none prose-a:text-brand-700 prose-blockquote:border-brand-600 prose-blockquote:bg-brand-50 prose-blockquote:py-1 prose-blockquote:not-italic" set:html={html} />

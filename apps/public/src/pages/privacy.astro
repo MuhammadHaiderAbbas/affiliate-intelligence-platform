@@ -1,0 +1,39 @@
+---
+import TextPage from "../layouts/TextPage.astro";
+import { getContent } from "../lib/content";
+const { site } = await getContent();
+---
+<TextPage title="Privacy notice" description="What personal data we collect, why, and your rights under UK data protection law." updated="10 December 2026">
+  <p>
+    This notice explains how {site.brandName} ("we") uses personal data. We are the controller of the personal data
+    described here. You can contact us about privacy using the contact details published on this page by the site owner.
+  </p>
+  <h2>Data we collect</h2>
+  <ul>
+    <li><strong>Account data</strong> (if you create an account): your email address, a securely hashed password and sign-in records, held by our authentication provider (Supabase).</li>
+    <li><strong>Billing data</strong> (if you subscribe or buy a report): handled by Stripe. We store Stripe customer and subscription identifiers, plan, payment status and amounts. We never see or store your card details.</li>
+    <li><strong>Affiliate clicks</strong>: when you follow a <code>/go/</code> link we record the link, the time, the referring website and an anonymised visitor code. The code is a one-way hash that changes every day; we do not store your IP address.</li>
+    <li><strong>Analytics</strong> (if enabled): Cloudflare Web Analytics, which does not use cookies or track you across sites.</li>
+  </ul>
+  <h2>Why we use it (lawful basis)</h2>
+  <ul>
+    <li>To provide your account, subscription or purchase: performance of a contract.</li>
+    <li>To keep the service secure, prevent abuse and measure which links are used: our legitimate interests.</li>
+    <li>To meet tax and accounting obligations for payments: legal obligation.</li>
+  </ul>
+  <h2>Who we share it with</h2>
+  <p>
+    Our processors: Supabase (database and authentication), Stripe (payments), Cloudflare (hosting and optional analytics)
+    and GitHub (deployment). Some of them process data outside the UK under appropriate safeguards such as the UK
+    International Data Transfer Addendum. When you follow an affiliate link, the retailer receives the information your
+    browser sends to it under the retailer's own privacy policy.
+  </p>
+  <h2>How long we keep it</h2>
+  <p>Account data until you delete your account; billing records for six years for tax purposes; click records for up to 180 days.</p>
+  <h2>Your rights</h2>
+  <p>
+    You can ask for access to, correction of, or deletion of your personal data, object to processing, or ask us to
+    restrict it. If you are unhappy with how we handle your data you can complain to the Information Commissioner's
+    Office (ico.org.uk).
+  </p>
+</TextPage>

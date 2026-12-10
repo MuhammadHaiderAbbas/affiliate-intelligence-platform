@@ -1,0 +1,125 @@
+---
+import "../styles/global.css";
+import { SECTIONS } from "@aip/shared";
+import { getContent } from "../lib/content";
+import { config } from "../lib/config";
+
+interface Props {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>;
+  type?: "website" | "article";
+}
+
+const { title, description, noindex = false, jsonLd, type = "website" } = Astro.props;
+const { site, demo } = await getContent();
+const fullTitle = title === site.brandName ? title : `${title} | ${site.brandName}`;
+const metaDescription = description ?? site.tagline ?? "Evidence-backed product research.";
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const nav = [
+  ...SECTIONS.filter((s) => s.type !== "alternatives").map((s) => ({ href: `/${s.path}/`, label: s.label })),
+  { href: "/categories/", label: "Categories" },
+  { href: "/pricing/", label: "Pricing" },
+];
+const footerLinks = [
+  { href: "/about/", label: "About" },
+  { href: "/methodology/", label: "Methodology" },
+  { href: "/affiliate-disclosure/", label: "Affiliate disclosure" },
+  { href: "/privacy/", label: "Privacy" },
+  { href: "/cookies/", label: "Cookies" },
+  { href: "/terms/", label: "Terms" },
+];
+const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, "\\u003c") : null;
+const current = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={metaDescription} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {(noindex || demo) && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.brandName} />
+    <meta property="og:locale" content="en_GB" />
+    {ld && <script type="application/ld+json" set:html={ld} />}
+  </head>
+  <body class="flex min-h-screen flex-col bg-white text-slate-800 antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
+    {demo && (
+      <div class="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900" role="status">
+        Demo content: products and brands on this preview are fictional. Connect Supabase to publish real research.
+      </div>
+    )}
+    <header class="border-b border-slate-200 bg-white">
+      <div class="container-page flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
+        <a href="/" class="flex items-center gap-2 text-lg font-bold text-slate-900">
+          <img src="/favicon.svg" alt="" width="28" height="28" />
+          {site.brandName}
+        </a>
+        <nav aria-label="Main" class="order-3 w-full overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
+          <ul class="flex gap-4 text-sm font-medium text-slate-600">
+            {nav.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  class:list={["whitespace-nowrap hover:text-brand-700", current.startsWith(item.href) && "text-brand-700"]}
+                  aria-current={current.startsWith(item.href) ? "page" : undefined}
+                >{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div class="ml-auto flex items-center gap-3 text-sm">
+          <a href="/search/" class="text-slate-600 hover:text-brand-700">Search</a>
+          <a href="/login/" data-account-link class="btn-secondary py-1.5">Log in</a>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    <footer class="mt-16 border-t border-slate-200 bg-slate-50">
+      <div class="container-page grid gap-6 py-10 text-sm text-slate-600 md:grid-cols-3">
+        <div class="md:col-span-2">
+          <p class="font-semibold text-slate-800">{site.brandName}</p>
+          <p class="mt-2 max-w-xl">
+            We research products from independent evidence. Some links are affiliate links: if you buy through them we may
+            earn a commission, at no extra cost to you. It never changes our verdicts.{" "}
+            <a href="/affiliate-disclosure/" class="underline hover:text-brand-700">Read our disclosure</a>.
+          </p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="grid grid-cols-2 gap-2">
+            {footerLinks.map((l) => <li><a href={l.href} class="hover:text-brand-700">{l.label}</a></li>)}
+          </ul>
+        </nav>
+      </div>
+      <p class="container-page pb-8 text-xs text-slate-500">© {new Date().getUTCFullYear()} {site.brandName}. Prices and availability change; check the retailer before you buy.</p>
+    </footer>
+    <script>
+      // Show "Account" instead of "Log in" when a Supabase session is stored.
+      // (Only checks that a session exists; pages that need one verify it.)
+      const link = document.querySelector<HTMLAnchorElement>("[data-account-link]");
+      try {
+        const signedIn = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+        if (link && signedIn) {
+          link.textContent = "Account";
+          link.href = "/account/";
+        }
+      } catch {
+        /* storage unavailable */
+      }
+    </script>
+    {config.cfAnalyticsToken && (
+      <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: config.cfAnalyticsToken })}></script>
+    )}
+  </body>
+</html>

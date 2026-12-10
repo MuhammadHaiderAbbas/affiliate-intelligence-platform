@@ -1,0 +1,24 @@
+---
+import TextPage from "../layouts/TextPage.astro";
+import { getContent } from "../lib/content";
+const { site } = await getContent();
+---
+<TextPage title="About us" description={`${site.brandName} researches products from independent evidence.`}>
+  <p>
+    {site.brandName} is an independent product research site for UK shoppers. We publish reviews, comparisons and
+    buying guides that are built from evidence we can point to, rather than from manufacturers' marketing.
+  </p>
+  <h2>What makes our pages different</h2>
+  <ul>
+    <li>Every factual claim in a review is linked to the sources that support it.</li>
+    <li>Claims we could not verify are left out or clearly labelled as unverified.</li>
+    <li>Software assists our research and drafting, and every page must pass fixed, rule-based quality checks before it can be published.</li>
+    <li>We never accept payment for a better verdict. Retailer commissions are disclosed on every page that carries them.</li>
+  </ul>
+  <p>
+    Read <a href="/methodology/">how we research</a> for the full process, or our
+    <a href="/affiliate-disclosure/">affiliate disclosure</a> to see how the site is funded.
+  </p>
+  <h2>Contact</h2>
+  <p>To report an error on a page, use the contact details in our <a href="/privacy/">privacy notice</a>. We correct mistakes promptly and note significant changes on the page.</p>
+</TextPage>

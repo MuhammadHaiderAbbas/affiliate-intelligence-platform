@@ -1,0 +1,88 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+---
+<Base title="Search" description="Search reviews, guides and products.">
+  <PageHeader title="Search" crumbs={[{ href: "/", label: "Home" }]} />
+  <div class="container-page max-w-3xl py-10">
+    <form id="search-form" role="search" class="flex gap-2">
+      <label for="q" class="sr-only">Search</label>
+      <input id="q" name="q" type="search" class="input" placeholder="Search reviews, guides and products" autocomplete="off" />
+      <button class="btn-primary" type="submit">Search</button>
+    </form>
+    <p id="search-status" class="mt-4 text-sm text-slate-500" aria-live="polite"></p>
+    <ol id="search-results" class="mt-4 space-y-4"></ol>
+  </div>
+</Base>
+
+<script>
+  interface Entry { url: string; title: string; kind: string; text: string }
+  const form = document.querySelector<HTMLFormElement>("#search-form")!;
+  const input = document.querySelector<HTMLInputElement>("#q")!;
+  const status = document.querySelector<HTMLElement>("#search-status")!;
+  const list = document.querySelector<HTMLOListElement>("#search-results")!;
+  let index: Entry[] | null = null;
+
+  async function load(): Promise<Entry[]> {
+    if (!index) {
+      const response = await fetch("/search-index.json");
+      index = (await response.json()) as Entry[];
+    }
+    return index;
+  }
+
+  function score(entry: Entry, terms: string[]): number {
+    const title = entry.title.toLowerCase();
+    const text = entry.text.toLowerCase();
+    let total = 0;
+    for (const t of terms) {
+      if (title.includes(t)) total += 5;
+      else if (text.includes(t)) total += 1;
+      else return 0; // every term must match somewhere
+    }
+    return total;
+  }
+
+  async function run(query: string) {
+    const terms = query.toLowerCase().split(/\s+/).filter((t) => t.length > 1);
+    list.replaceChildren();
+    if (!terms.length) {
+      status.textContent = "";
+      return;
+    }
+    const results = (await load())
+      .map((e) => ({ e, s: score(e, terms) }))
+      .filter((r) => r.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 30);
+    status.textContent = `${results.length} result${results.length === 1 ? "" : "s"} for "${query}"`;
+    for (const { e } of results) {
+      const li = document.createElement("li");
+      li.className = "card";
+      const kind = document.createElement("p");
+      kind.className = "text-xs font-semibold uppercase tracking-wide text-brand-700";
+      kind.textContent = e.kind;
+      const a = document.createElement("a");
+      a.href = e.url;
+      a.className = "mt-1 block text-lg font-semibold text-slate-900 hover:text-brand-700";
+      a.textContent = e.title;
+      const p = document.createElement("p");
+      p.className = "mt-1 text-sm text-slate-600";
+      p.textContent = e.text.slice(0, 200) + (e.text.length > 200 ? "…" : "");
+      li.append(kind, a, p);
+      list.append(li);
+    }
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const q = input.value.trim();
+    history.replaceState(null, "", q ? `?q=${encodeURIComponent(q)}` : location.pathname);
+    void run(q);
+  });
+  const initial = new URLSearchParams(location.search).get("q");
+  if (initial) {
+    input.value = initial;
+    void run(initial);
+  }
+</script>

@@ -1,0 +1,19 @@
+---
+import { formatGbp, productFullName, productPath, type Category, type Product } from "@aip/shared";
+interface Props {
+  product: Product;
+  category?: Category | undefined;
+}
+const { product, category } = Astro.props;
+const best = product.offers.find((o) => o.price != null);
+---
+<article class="card flex flex-col">
+  {category && <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{category.name}</p>}
+  <h3 class="mt-1 text-lg font-semibold text-slate-900">
+    <a href={productPath(product.slug)} class="hover:text-brand-700">{productFullName(product)}</a>
+  </h3>
+  {product.summary && <p class="mt-2 flex-1 text-sm text-slate-600">{product.summary}</p>}
+  <p class="mt-3 text-sm text-slate-700">
+    {best ? <>From <strong>{formatGbp(best.price)}</strong> at {best.merchantName}</> : <span class="text-slate-500">No current offers</span>}
+  </p>
+</article>

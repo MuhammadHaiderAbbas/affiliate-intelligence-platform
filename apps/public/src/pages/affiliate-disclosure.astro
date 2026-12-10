@@ -1,0 +1,19 @@
+---
+import TextPage from "../layouts/TextPage.astro";
+import Prose from "../components/Prose.astro";
+import { getContent } from "../lib/content";
+const { disclosures, site } = await getContent();
+const affiliate = disclosures.find((d) => d.key === "affiliate");
+---
+<TextPage title="Affiliate disclosure" description={`How ${site.brandName} is funded.`}>
+  {affiliate ? <Prose markdown={affiliate.bodyMd} /> : (
+    <p>Some links on this site are affiliate links. If you buy through them we may earn a commission, at no extra cost to you.</p>
+  )}
+  <h2>How this works</h2>
+  <ul>
+    <li>Links marked "View at" or "View deal" may be affiliate links. They pass through our <code>/go/</code> address so we can count clicks; we do not store your IP address.</li>
+    <li>Pages with affiliate links say so at the top.</li>
+    <li>We may also sell subscriptions and research reports; these are separate from retailer commissions.</li>
+    <li>Brands and retailers cannot pay for coverage or for a better verdict.</li>
+  </ul>
+</TextPage>

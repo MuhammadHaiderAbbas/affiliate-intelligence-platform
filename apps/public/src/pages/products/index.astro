@@ -1,0 +1,16 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { getContent, indexContent } from "../../lib/content";
+
+const content = await getContent();
+const { categoryById } = indexContent(content);
+---
+<Base title="Products" description="Every product we have researched and verified.">
+  <PageHeader title="Products" intro="Every product we have researched and verified from independent sources." crumbs={[{ href: "/", label: "Home" }]} />
+  <div class="container-page grid gap-6 py-10 sm:grid-cols-2 lg:grid-cols-3">
+    {content.products.map((p) => <ProductCard product={p} category={p.categoryId ? categoryById.get(p.categoryId) : undefined} />)}
+    {content.products.length === 0 && <p class="text-slate-600">No products are published yet.</p>}
+  </div>
+</Base>
