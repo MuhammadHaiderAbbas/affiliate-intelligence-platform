@@ -475,7 +475,8 @@
     "stripe-refund-request": { "verify_jwt": false },
     "discovery-start": { "verify_jwt": false },
     "job-worker": { "verify_jwt": false },
-    "track-click": { "verify_jwt": false }
+    "track-click": { "verify_jwt": false },
+    "admin-hub-handoff": { "verify_jwt": true }
   },
   "analytics": {
     "enabled": true,
