@@ -1,6 +1,7 @@
 name: Deploy public site to GitHub Pages
 
-# Free hosting for the public site at https://<owner>.github.io/<repo>/, with no
+# Free hosting for the public site at https://<owner>.github.io/<repo>/, and
+# the admin dashboard at https://<owner>.github.io/<repo>/admin/, with no
 # secrets needed. Builds apps/public and rewrites its links for the repo path.
 # Without the Supabase repository variables it publishes the demo content (with
 # its "Demo content" banner); set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY
@@ -13,9 +14,11 @@ on:
     branches: [main]
     paths:
       - "apps/public/**"
+      - "apps/admin/**"
       - "packages/**"
       - "pnpm-lock.yaml"
       - "scripts/github-pages-base.mjs"
+      - "scripts/github-pages-admin.mjs"
       - ".github/workflows/deploy-github-pages.yml"
   schedule:
     - cron: "47 */6 * * *"
@@ -58,6 +61,12 @@ jobs:
         run: PUBLIC_SITE_URL="${PAGES_ORIGIN,,}" pnpm build:public
       - name: Rewrite links for the repository path
         run: node scripts/github-pages-base.mjs apps/public/dist "${PAGES_ORIGIN,,}" "$PAGES_BASE" "$PUBLIC_SUPABASE_URL"
+      # The admin dashboard at <site>/admin/, added after the rewrite above so
+      # its own router paths are left alone.
+      - name: Build admin dashboard
+        run: ADMIN_BASE="$PAGES_BASE/admin/" PUBLIC_SITE_URL="${PAGES_ORIGIN,,}$PAGES_BASE" pnpm build:admin
+      - name: Add admin dashboard to the site
+        run: node scripts/github-pages-admin.mjs apps/admin/dist apps/public/dist
       - uses: actions/upload-pages-artifact@v4
         with:
           path: apps/public/dist

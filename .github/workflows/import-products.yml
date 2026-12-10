@@ -1,0 +1,74 @@
+name: Import affiliate products
+
+# Imports products from your affiliate networks (eBay Partner Network, Amazon
+# Associates, Awin, CJ) into Supabase four times a day, then rebuilds the
+# website. What to import is set on the dashboard's "Product import" page;
+# network keys are repository secrets (docs/PRODUCT_IMPORT.md). Networks
+# without keys are skipped, and the job does nothing until Supabase is set up.
+
+on:
+  schedule:
+    - cron: "17 0,6,12,18 * * *"
+  workflow_dispatch:
+    inputs:
+      source_id:
+        description: "Only this import source (id from the dashboard). Leave empty for all."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-products
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: vars.PUBLIC_SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # only to send the "content-changed" event that rebuilds the site
+    env:
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      IMPORT_SOURCE_ID: ${{ inputs.source_id }}
+      # eBay Partner Network + eBay developer keys
+      EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+      EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+      EBAY_CAMPAIGN_ID: ${{ secrets.EBAY_CAMPAIGN_ID }}
+      EBAY_MARKETPLACE: ${{ vars.EBAY_MARKETPLACE }}
+      # Amazon Associates Creators API
+      AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
+      AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
+      AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
+      AMAZON_CREDENTIAL_VERSION: ${{ vars.AMAZON_CREDENTIAL_VERSION }}
+      AMAZON_MARKETPLACE: ${{ vars.AMAZON_MARKETPLACE }}
+      # Awin
+      AWIN_API_KEY: ${{ secrets.AWIN_API_KEY }}
+      # CJ Affiliate
+      CJ_ACCESS_TOKEN: ${{ secrets.CJ_ACCESS_TOKEN }}
+      CJ_COMPANY_ID: ${{ secrets.CJ_COMPANY_ID }}
+      CJ_WEBSITE_ID: ${{ secrets.CJ_WEBSITE_ID }}
+      # Official product videos from brands' YouTube channels
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      YOUTUBE_MAX_SEARCHES_PER_RUN: ${{ vars.YOUTUBE_MAX_SEARCHES_PER_RUN || '20' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Import products
+        id: import
+        run: node packages/importer/src/cli.ts
+      - name: Rebuild the website
+        if: steps.import.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/${{ github.repository }}/dispatches" -f event_type=content-changed

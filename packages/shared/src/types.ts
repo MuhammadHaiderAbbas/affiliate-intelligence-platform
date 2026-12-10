@@ -27,6 +27,16 @@ export interface Offer {
   url: string;
 }
 
+export interface ProductVideo {
+  /** Watch page (YouTube, Vimeo) or the video file. */
+  url: string;
+  /** Player address for an iframe, or the file for a <video> element. */
+  embedUrl: string;
+  thumbnailUrl: string | null;
+  title: string | null;
+  attribution: string | null;
+}
+
 export interface Product {
   id: string;
   categoryId: string | null;
@@ -36,6 +46,14 @@ export interface Product {
   summary: string | null;
   description: string | null;
   imageUrl: string | null;
+  /** Every photo, best first (the first is imageUrl). Empty when there is none. */
+  images: string[];
+  videos: ProductVideo[];
+  /** Property → value, as the retailer lists it. */
+  specs: Record<string, string>;
+  features: string[];
+  /** Where the photos and details come from, e.g. "Supplied by Currys through Awin". */
+  imageCredit: string | null;
   lastVerifiedAt: string | null;
   publishedAt: string | null;
   offers: Offer[];

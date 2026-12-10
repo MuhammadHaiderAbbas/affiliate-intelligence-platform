@@ -1,7 +1,7 @@
 // Build-time content loading. Pages are generated from published rows only:
 // the anon key can read nothing else (row level security).
 import { createClient } from "@supabase/supabase-js";
-import type { Article, Category, Disclosure, Offer, Product, SiteContent } from "@aip/shared";
+import type { Article, Category, Disclosure, Offer, Product, ProductVideo, SiteContent } from "@aip/shared";
 import { config, supabaseConfigured } from "./config";
 import { demoContent } from "./demo";
 
@@ -20,6 +20,11 @@ export function getContent(): Promise<SiteContent> {
 const one = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const num = (v: unknown): number | null => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+
+function stringRecord(v: unknown): Record<string, string> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v as Row).filter(([, value]) => typeof value === "string")) as Record<string, string>;
+}
 
 async function load(): Promise<SiteContent> {
   if (!supabaseConfigured) {
@@ -45,15 +50,34 @@ async function load(): Promise<SiteContent> {
     }
   }
 
-  const [siteRows, categoryRows, productRows, offerRows, articleRows, disclosureRows] = await Promise.all([
+  const [siteRows, categoryRows, productRows, offerRows, articleRows, disclosureRows, mediaRows] = await Promise.all([
     all("sites", "slug, site_settings(brand_name, tagline)"),
     all("categories", "id, name, slug, description, risk_class, sort_order", "sort_order"),
-    all("products", "id, category_id, brand, name, slug, summary, description, image_url, last_verified_at, published_at", "name"),
+    all("products", "id, category_id, brand, name, slug, summary, description, image_url, image_licence, specs, features, last_verified_at, published_at", "name"),
     all("product_offers", "id, product_id, price, currency, availability, last_checked_at, url, merchants(name), affiliate_links(slug, status)"),
     // AI article columns arrive with migration 20261210001300; fall back if it is not applied yet.
     all("articles", `${ARTICLE_COLUMNS}, ${AI_ARTICLE_COLUMNS}`).catch(() => all("articles", ARTICLE_COLUMNS)),
     all("disclosures", "key, title, body_md"),
+    all("product_media", "product_id, kind, url, embed_url, thumbnail_url, alt, position, attribution", "position"),
   ]);
+
+  const imagesByProduct = new Map<string, string[]>();
+  const videosByProduct = new Map<string, ProductVideo[]>();
+  for (const m of mediaRows) {
+    const productId = String(m.product_id);
+    if (m.kind === "image") {
+      imagesByProduct.set(productId, [...(imagesByProduct.get(productId) ?? []), String(m.url)]);
+    } else if (m.kind === "video") {
+      const video: ProductVideo = {
+        url: String(m.url),
+        embedUrl: str(m.embed_url) ?? String(m.url),
+        thumbnailUrl: str(m.thumbnail_url),
+        title: str(m.alt),
+        attribution: str(m.attribution),
+      };
+      videosByProduct.set(productId, [...(videosByProduct.get(productId) ?? []), video]);
+    }
+  }
 
   const settings = one((siteRows.find((s) => s.slug === "main")?.site_settings ?? null) as Row | Row[] | null);
   const offersByProduct = new Map<string, Offer[]>();
@@ -91,7 +115,12 @@ async function load(): Promise<SiteContent> {
     slug: String(p.slug),
     summary: str(p.summary),
     description: str(p.description),
-    imageUrl: str(p.image_url),
+    imageUrl: str(p.image_url) ?? imagesByProduct.get(String(p.id))?.[0] ?? null,
+    images: imagesByProduct.get(String(p.id)) ?? (str(p.image_url) ? [String(p.image_url)] : []),
+    videos: videosByProduct.get(String(p.id)) ?? [],
+    specs: stringRecord(p.specs),
+    features: Array.isArray(p.features) ? p.features.filter((f): f is string => typeof f === "string") : [],
+    imageCredit: str(p.image_licence),
     lastVerifiedAt: str(p.last_verified_at),
     publishedAt: str(p.published_at),
     offers: (offersByProduct.get(String(p.id)) ?? []).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)),

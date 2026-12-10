@@ -41,6 +41,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, resolve(import.meta.dirname, "../.."), ["PUBLIC_", "VITE_"]);
   const supabaseUrl = (process.env.PUBLIC_SUPABASE_URL ?? env.PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
   return {
+    // "/" on Cloudflare Pages; "/<repo>/admin/" when served from GitHub Pages
+    // next to the public site (see .github/workflows/deploy-github-pages.yml).
+    base: process.env.ADMIN_BASE || "/",
     envDir: resolve(import.meta.dirname, "../.."),
     envPrefix: ["PUBLIC_", "VITE_"],
     plugins: [react(), tailwindcss(), pagesHeaders(supabaseUrl)],

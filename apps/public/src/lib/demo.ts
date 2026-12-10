@@ -44,6 +44,7 @@ export function demoContent(): SiteContent {
       const slug = `${brand} ${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       return {
         id, categoryId, brand, name, slug, summary, description: null, imageUrl: null,
+        images: [], videos: [], specs: {}, features: [], imageCredit: null,
         lastVerifiedAt: now, publishedAt: now,
         offers: prices.map((price, i) => ({
           id: `${id}-o${i}`,

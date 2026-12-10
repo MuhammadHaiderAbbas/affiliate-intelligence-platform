@@ -6,6 +6,7 @@ export const NAV = [
   { to: "/admin", label: "Overview", end: true },
   { to: "/admin/discovery", label: "Discovery" },
   { to: "/admin/products", label: "Products" },
+  { to: "/admin/import", label: "Product import" },
   { to: "/admin/opportunities", label: "Opportunities" },
   { to: "/admin/research", label: "Research" },
   { to: "/admin/agents", label: "Agents" },
@@ -26,7 +27,7 @@ export function Layout() {
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="border-b border-slate-200 bg-white md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:border-b-0 md:border-r">
         <div className="flex items-center gap-2 px-4 py-4">
-          <img src="/favicon.svg" alt="" width={24} height={24} />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={24} height={24} />
           <span className="font-semibold text-slate-900">Admin</span>
         </div>
         <nav aria-label="Dashboard" className="overflow-x-auto px-2 pb-3 md:pb-0">
