@@ -21,6 +21,8 @@ const ALLOWED_ORIGINS = new Set(
     "https://personalportfolio.website",
     "https://www.personalportfolio.website",
     "https://muhammadhaiderabbas.github.io",
+    "https://familyhaven.online",
+    "https://www.familyhaven.online",
     ...(Deno.env.get("ADMIN_HUB_ORIGINS")?.split(",") ?? []),
   ].map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean),
 );
