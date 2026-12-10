@@ -123,6 +123,6 @@ test("shop page filters by category and sorts by price", async ({ page }) => {
   expect(audio).toBeLessThan(total);
   await page.getByRole("button", { name: "All" }).click();
   await page.getByLabel("Sort by").selectOption("price-asc");
-  const prices = (await cards.evaluateAll((els) => els.map((e) => Number((e as HTMLElement).dataset.price))));
+  const prices = (await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-price")))).map(Number);
   expect(prices).toEqual([...prices].sort((a, b) => a - b));
 });
