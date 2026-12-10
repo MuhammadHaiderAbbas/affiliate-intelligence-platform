@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PageHeader from "../../components/PageHeader.astro";
-import ProductCard from "../../components/ProductCard.astro";
+import ProductGrid from "../../components/ProductGrid.astro";
 import ArticleCard from "../../components/ArticleCard.astro";
 import type { Category } from "@aip/shared";
 import { getContent } from "../../lib/content";
@@ -24,7 +24,7 @@ const articles = content.articles.filter((a) => a.products.some((p) => ids.has(p
   <PageHeader
     title={category.name}
     intro={category.description}
-    crumbs={[{ href: "/", label: "Home" }, { href: "/categories/", label: "Categories" }]}
+    crumbs={[{ href: "/", label: "Home" }, { href: "/products/", label: "Shop" }]}
   />
   <div class="container-page py-10">
     {category.riskClass !== "standard" && (
@@ -32,14 +32,11 @@ const articles = content.articles.filter((a) => a.products.some((p) => ids.has(p
         This category has stricter publishing rules: pages need higher research confidence and staff review.
       </p>
     )}
-    <h2 class="text-xl font-bold text-slate-900">Products</h2>
-    <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {products.map((p) => <ProductCard product={p} />)}
-    </div>
-    {products.length === 0 && <p class="mt-4 text-slate-600">No products are published in this category yet.</p>}
+    <h2 class="sr-only">Products</h2>
+    <ProductGrid products={products} categories={content.categories} />
     {articles.length > 0 && (
       <>
-        <h2 class="mt-12 text-xl font-bold text-slate-900">Research</h2>
+        <h2 class="mt-12 text-xl font-bold text-slate-900">Buying advice</h2>
         <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{articles.map((a) => <ArticleCard article={a} />)}</div>
       </>
     )}

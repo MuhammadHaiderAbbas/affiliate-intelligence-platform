@@ -9,6 +9,8 @@
   --color-brand-700: #0b6249;
   --color-brand-800: #0a4e3b;
   --color-brand-900: #083f30;
+  --color-accent-500: #e8590c;
+  --color-accent-600: #c2410c;
 }
 
 @layer base {
@@ -49,4 +51,10 @@
 }
 @utility notice {
   @apply rounded-md border px-4 py-3 text-sm;
+}
+@utility btn-buy {
+  @apply btn bg-accent-500 px-5 py-2.5 text-white shadow-sm hover:bg-accent-600;
+}
+@utility chip {
+  @apply inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:border-brand-600 hover:text-brand-700;
 }

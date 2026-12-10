@@ -5,35 +5,58 @@ import type { SiteContent } from "@aip/shared";
 
 const DISCLOSURE = "> This page contains affiliate links; we may earn a commission if you buy through them.";
 
+// Fictional retailers: every link points at a reserved example domain.
+const RETAILERS = [
+  { name: "Example Retailer", host: "shop.example.com" },
+  { name: "Sample Store", host: "store.example.org" },
+  { name: "Demo Direct", host: "direct.example.net" },
+];
+
+// [id, category, brand, name, summary, prices at each retailer]
+const DEMO_PRODUCTS: Array<[string, string, string, string, string, number[]]> = [
+  ["p-chair", "c-office", "Acme", "ErgoChair Pro", "Adjustable office chair with lumbar support.", [249, 279, 265]],
+  ["p-desk", "c-office", "Acme", "StandDesk 2", "Electric sit-stand desk with memory presets.", [399, 429]],
+  ["p-headphones", "c-audio", "Sonora", "Quiet 300", "Over-ear headphones with active noise cancelling.", [179, 199, 189]],
+  ["p-monitor-arm", "c-office", "Northwind", "FlexArm Dual", "Gas-spring arm for two monitors up to 32 inches.", [89, 99]],
+  ["p-lamp", "c-office", "Fabrikam", "TaskLight LED", "Dimmable desk lamp with adjustable colour temperature.", [45, 49, 52]],
+  ["p-earbuds", "c-audio", "Contoso", "BudsAir 3", "Wireless earbuds with a charging case and USB-C.", [69, 79]],
+  ["p-speaker", "c-audio", "Northwind", "BassBox Mini", "Portable Bluetooth speaker, splash resistant.", [39, 45, 42]],
+  ["p-coffee", "c-kitchen", "Contoso", "BrewMaster 5", "Bean-to-cup coffee machine with a milk frother.", [329, 359, 349]],
+  ["p-kettle", "c-kitchen", "Fabrikam", "QuickBoil 2", "1.7 litre kettle with temperature presets.", [35, 39]],
+  ["p-blender", "c-kitchen", "Acme", "BlendPro 900", "900 W blender with a 1.5 litre jug.", [59, 65, 62]],
+  ["p-purifier", "c-home", "Fabrikam", "PureAir 300", "Air purifier for rooms up to 40 square metres.", [149, 169]],
+  ["p-bulbs", "c-home", "Contoso", "GlowSmart 4-pack", "Colour smart bulbs controlled from your phone.", [29, 34, 32]],
+];
+
 export function demoContent(): SiteContent {
   const now = new Date().toISOString();
   return {
     demo: true,
     builtAt: now,
-    site: { brandName: "Affiliate Intelligence", tagline: "Evidence-backed product research" },
+    site: { brandName: "Affiliate Intelligence", tagline: "Compare prices on products we have checked" },
     categories: [
       { id: "c-office", name: "Home office", slug: "home-office", description: "Chairs, desks and accessories for working from home.", riskClass: "standard", sortOrder: 1 },
-      { id: "c-audio", name: "Audio", slug: "audio", description: "Headphones and speakers.", riskClass: "standard", sortOrder: 2 },
+      { id: "c-audio", name: "Audio", slug: "audio", description: "Headphones, earbuds and speakers.", riskClass: "standard", sortOrder: 2 },
+      { id: "c-kitchen", name: "Kitchen", slug: "kitchen", description: "Coffee machines, kettles and blenders.", riskClass: "standard", sortOrder: 3 },
+      { id: "c-home", name: "Smart home", slug: "smart-home", description: "Air purifiers, lighting and home tech.", riskClass: "standard", sortOrder: 4 },
     ],
-    products: [
-      {
-        id: "p-chair", categoryId: "c-office", brand: "Acme", name: "ErgoChair Pro", slug: "acme-ergochair-pro",
-        summary: "Adjustable office chair with lumbar support.", description: null, imageUrl: null,
+    products: DEMO_PRODUCTS.map(([id, categoryId, brand, name, summary, prices]) => {
+      const slug = `${brand} ${name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      return {
+        id, categoryId, brand, name, slug, summary, description: null, imageUrl: null,
         lastVerifiedAt: now, publishedAt: now,
-        offers: [{ id: "o-1", merchantName: "Example Retailer", price: 249, currency: "GBP", availability: "in_stock", lastCheckedAt: now, linkSlug: null, url: "https://shop.example.com/acme-ergochair-pro" }],
-      },
-      {
-        id: "p-desk", categoryId: "c-office", brand: "Acme", name: "StandDesk 2", slug: "acme-standdesk-2",
-        summary: "Electric sit-stand desk with memory presets.", description: null, imageUrl: null,
-        lastVerifiedAt: now, publishedAt: now,
-        offers: [{ id: "o-2", merchantName: "Example Retailer", price: 399, currency: "GBP", availability: "in_stock", lastCheckedAt: now, linkSlug: null, url: "https://shop.example.com/acme-standdesk-2" }],
-      },
-      {
-        id: "p-headphones", categoryId: "c-audio", brand: "Sonora", name: "Quiet 300", slug: "sonora-quiet-300",
-        summary: "Over-ear headphones with active noise cancelling.", description: null, imageUrl: null,
-        lastVerifiedAt: now, publishedAt: now, offers: [],
-      },
-    ],
+        offers: prices.map((price, i) => ({
+          id: `${id}-o${i}`,
+          merchantName: RETAILERS[i]!.name,
+          price,
+          currency: "GBP",
+          availability: i === 2 ? "unknown" : "in_stock",
+          lastCheckedAt: now,
+          linkSlug: null,
+          url: `https://${RETAILERS[i]!.host}/${slug}`,
+        })),
+      };
+    }),
     articles: [
       {
         id: "a-1", type: "review", title: "Acme ErgoChair Pro review", slug: "acme-ergochair-pro-review",

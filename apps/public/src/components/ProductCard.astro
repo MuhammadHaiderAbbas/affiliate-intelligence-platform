@@ -1,19 +1,49 @@
 ---
-import { formatGbp, productFullName, productPath, type Category, type Product } from "@aip/shared";
+import { formatGbp, offerStats, productFullName, productPath, type Category, type Product } from "@aip/shared";
+import ProductImage from "./ProductImage.astro";
 interface Props {
   product: Product;
   category?: Category | undefined;
 }
 const { product, category } = Astro.props;
-const best = product.offers.find((o) => o.price != null);
+const stats = offerStats(product);
+const name = productFullName(product);
 ---
-<article class="card flex flex-col">
-  {category && <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{category.name}</p>}
-  <h3 class="mt-1 text-lg font-semibold text-slate-900">
-    <a href={productPath(product.slug)} class="hover:text-brand-700">{productFullName(product)}</a>
-  </h3>
-  {product.summary && <p class="mt-2 flex-1 text-sm text-slate-600">{product.summary}</p>}
-  <p class="mt-3 text-sm text-slate-700">
-    {best ? <>From <strong>{formatGbp(best.price)}</strong> at {best.merchantName}</> : <span class="text-slate-500">No current offers</span>}
-  </p>
+<article
+  class="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+  data-product
+  data-name={name.toLowerCase()}
+  data-category={category?.slug ?? ""}
+  data-price={stats.lowest ?? ""}
+  data-saving={stats.saving}
+>
+  <div class="relative p-3">
+    <ProductImage product={product} />
+    {stats.saving > 0 && (
+      <span class="absolute left-5 top-5 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-bold text-white shadow">
+        Save up to {formatGbp(stats.saving)}
+      </span>
+    )}
+  </div>
+  <div class="flex flex-1 flex-col px-4 pb-4">
+    {category && <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{category.name}</p>}
+    <h3 class="mt-1 font-semibold leading-snug text-slate-900">
+      <a href={productPath(product.slug)} class="after:absolute after:inset-0 group-hover:text-brand-700">{name}</a>
+    </h3>
+    {product.summary && <p class="mt-1 line-clamp-2 text-sm text-slate-600">{product.summary}</p>}
+    <div class="mt-auto pt-4">
+      {stats.best ? (
+        <>
+          <p class="text-xs text-slate-500">From</p>
+          <p class="text-2xl font-bold text-slate-900">{formatGbp(stats.lowest)}</p>
+          <p class="text-xs text-slate-500">
+            {stats.retailers > 1 ? `Compare ${stats.retailers} retailers` : `at ${stats.best.merchantName}`}
+          </p>
+        </>
+      ) : (
+        <p class="text-sm text-slate-500">Check retailers for price</p>
+      )}
+      <span class="btn-primary mt-3 w-full">Compare prices</span>
+    </div>
+  </div>
 </article>

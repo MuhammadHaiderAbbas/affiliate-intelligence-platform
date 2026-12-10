@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { SECTIONS } from "@aip/shared";
+import { categoryPath, SECTIONS } from "@aip/shared";
 import { getContent } from "../lib/content";
 import { config } from "../lib/config";
 
@@ -13,22 +13,45 @@ interface Props {
 }
 
 const { title, description, noindex = false, jsonLd, type = "website" } = Astro.props;
-const { site, demo } = await getContent();
+const content = await getContent();
+const { site, demo } = content;
 const fullTitle = title === site.brandName ? title : `${title} | ${site.brandName}`;
-const metaDescription = description ?? site.tagline ?? "Evidence-backed product research.";
+const metaDescription = description ?? site.tagline ?? "Compare prices on checked products.";
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 const nav = [
-  ...SECTIONS.filter((s) => s.type !== "alternatives").map((s) => ({ href: `/${s.path}/`, label: s.label })),
-  { href: "/categories/", label: "Categories" },
-  { href: "/pricing/", label: "Pricing" },
+  { href: "/products/", label: "Shop all" },
+  ...content.categories.map((c) => ({ href: categoryPath(c.slug), label: c.name })),
+  { href: "/deals/", label: "Deals" },
+  ...SECTIONS.filter((s) => s.type === "review" || s.type === "guide").map((s) => ({ href: `/${s.path}/`, label: s.label })),
 ];
-const footerLinks = [
-  { href: "/about/", label: "About" },
-  { href: "/methodology/", label: "Methodology" },
-  { href: "/affiliate-disclosure/", label: "Affiliate disclosure" },
-  { href: "/privacy/", label: "Privacy" },
-  { href: "/cookies/", label: "Cookies" },
-  { href: "/terms/", label: "Terms" },
+const footerColumns = [
+  {
+    title: "Shop",
+    links: [
+      { href: "/products/", label: "All products" },
+      { href: "/deals/", label: "Deals" },
+      { href: "/categories/", label: "Categories" },
+      { href: "/search/", label: "Search" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { href: "/methodology/", label: "How we check products" },
+      { href: "/affiliate-disclosure/", label: "Affiliate disclosure" },
+      { href: "/account/", label: "Your account" },
+      { href: "/pricing/", label: "Membership" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/about/", label: "About us" },
+      { href: "/privacy/", label: "Privacy" },
+      { href: "/cookies/", label: "Cookies" },
+      { href: "/terms/", label: "Terms" },
+    ],
+  },
 ];
 const ld = jsonLd ? JSON.stringify(jsonLd).replace(/</g, "\\u003c") : null;
 const current = Astro.url.pathname;
@@ -53,56 +76,76 @@ const current = Astro.url.pathname;
   </head>
   <body class="flex min-h-screen flex-col bg-white text-slate-800 antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
-    {demo && (
-      <div class="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900" role="status">
-        Demo content: products and brands on this preview are fictional. Connect Supabase to publish real research.
-      </div>
-    )}
-    <header class="border-b border-slate-200 bg-white">
-      <div class="container-page flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
-        <a href="/" class="flex items-center gap-2 text-lg font-bold text-slate-900">
-          <img src="/favicon.svg" alt="" width="28" height="28" />
-          {site.brandName}
+    <div class="bg-slate-900 px-4 py-1.5 text-center text-xs text-slate-200">
+      Prices compared across trusted retailers · We may earn a commission when you buy ·{" "}
+      <a href="/affiliate-disclosure/" class="underline hover:text-white">How it works</a>
+    </div>
+    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div class="container-page flex items-center gap-4 py-3">
+        <a href="/" class="flex min-w-0 items-center gap-2 text-lg font-extrabold text-slate-900">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          <span class="truncate">{site.brandName}</span>
         </a>
-        <nav aria-label="Main" class="order-3 w-full overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
-          <ul class="flex gap-4 text-sm font-medium text-slate-600">
-            {nav.map((item) => (
+        <form action="/search/" method="get" role="search" class="hidden flex-1 md:block">
+          <label for="header-q" class="sr-only">Search products</label>
+          <div class="flex overflow-hidden rounded-full border-2 border-brand-700 bg-white">
+            <input id="header-q" name="q" type="search" placeholder="Search products, brands and guides" class="min-w-0 flex-1 px-4 py-2 text-sm focus:outline-none" />
+            <button type="submit" class="bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">Search</button>
+          </div>
+        </form>
+        <div class="ml-auto flex items-center gap-2 text-sm">
+          <a href="/search/" class="btn-secondary whitespace-nowrap px-3 md:hidden">Search</a>
+          <a href="/login/" data-account-link class="btn-secondary whitespace-nowrap px-3">Log in</a>
+        </div>
+      </div>
+      <nav aria-label="Main" class="border-t border-slate-100">
+        <ul class="container-page flex gap-1 overflow-x-auto py-1.5 text-sm font-medium text-slate-700">
+          {nav.map((item) => {
+            const active = item.href === "/products/" ? current === item.href : current.startsWith(item.href);
+            return (
               <li>
                 <a
                   href={item.href}
-                  class:list={["whitespace-nowrap hover:text-brand-700", current.startsWith(item.href) && "text-brand-700"]}
-                  aria-current={current.startsWith(item.href) ? "page" : undefined}
+                  class:list={["block whitespace-nowrap rounded-full px-3 py-1.5 hover:bg-brand-50 hover:text-brand-700", active && "bg-brand-50 text-brand-700", item.href === "/deals/" && "font-semibold text-accent-600"]}
+                  aria-current={active ? "page" : undefined}
                 >{item.label}</a>
               </li>
-            ))}
-          </ul>
-        </nav>
-        <div class="ml-auto flex items-center gap-3 text-sm">
-          <a href="/search/" class="text-slate-600 hover:text-brand-700">Search</a>
-          <a href="/login/" data-account-link class="btn-secondary py-1.5">Log in</a>
-        </div>
-      </div>
+            );
+          })}
+        </ul>
+      </nav>
     </header>
-    <main id="main" class="flex-1">
+    {demo && (
+      <div class="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900" role="status">
+        Demo content: products, brands and retailers in this preview are fictional. Connect Supabase to publish real products.
+      </div>
+    )}
+    <main id="main" class="flex-1 bg-slate-50/50">
       <slot />
     </main>
-    <footer class="mt-16 border-t border-slate-200 bg-slate-50">
-      <div class="container-page grid gap-6 py-10 text-sm text-slate-600 md:grid-cols-3">
+    <footer class="border-t border-slate-800 bg-slate-900 text-slate-300">
+      <div class="container-page grid gap-8 py-12 text-sm md:grid-cols-5">
         <div class="md:col-span-2">
-          <p class="font-semibold text-slate-800">{site.brandName}</p>
-          <p class="mt-2 max-w-xl">
-            We research products from independent evidence. Some links are affiliate links: if you buy through them we may
-            earn a commission, at no extra cost to you. It never changes our verdicts.{" "}
-            <a href="/affiliate-disclosure/" class="underline hover:text-brand-700">Read our disclosure</a>.
+          <p class="text-lg font-bold text-white">{site.brandName}</p>
+          <p class="mt-3 max-w-md">
+            We list products we have checked and compare prices from retailers. Links to retailers are affiliate links: if
+            you buy through them we may earn a commission, at no extra cost to you. It never changes which products we
+            list or recommend. <a href="/affiliate-disclosure/" class="text-white underline">Read our disclosure</a>.
           </p>
         </div>
-        <nav aria-label="Footer">
-          <ul class="grid grid-cols-2 gap-2">
-            {footerLinks.map((l) => <li><a href={l.href} class="hover:text-brand-700">{l.label}</a></li>)}
-          </ul>
-        </nav>
+        {footerColumns.map((col) => (
+          <nav aria-label={col.title}>
+            <p class="font-semibold text-white">{col.title}</p>
+            <ul class="mt-3 space-y-2">
+              {col.links.map((l) => <li><a href={l.href} class="hover:text-white">{l.label}</a></li>)}
+            </ul>
+          </nav>
+        ))}
       </div>
-      <p class="container-page pb-8 text-xs text-slate-500">© {new Date().getUTCFullYear()} {site.brandName}. Prices and availability change; check the retailer before you buy.</p>
+      <p class="container-page border-t border-slate-800 py-6 text-xs text-slate-400">
+        © {new Date().getUTCFullYear()} {site.brandName}. We are not a retailer: you buy from the retailer you choose. Prices
+        and availability change; check the retailer before you buy.
+      </p>
     </footer>
     <script>
       // Show "Account" instead of "Log in" when a Supabase session is stored.

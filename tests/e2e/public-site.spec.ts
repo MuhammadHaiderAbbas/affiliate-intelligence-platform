@@ -98,3 +98,31 @@ test("no secret keys are shipped to the browser", async () => {
     }
   }
 });
+
+test("product page shows the best price with a sponsored buy button", async ({ page }) => {
+  await page.goto("/products/acme-ergochair-pro/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("ErgoChair Pro");
+  const buy = page.getByRole("link", { name: /^Buy at .+ for £/ });
+  await expect(buy).toBeVisible();
+  await expect(buy).toHaveAttribute("rel", /sponsored/);
+  await expect(buy).toHaveAttribute("target", "_blank");
+  for (const link of await page.locator('a[target="_blank"][href^="http"]').all()) {
+    await expect(link).toHaveAttribute("rel", /sponsored/);
+  }
+});
+
+test("shop page filters by category and sorts by price", async ({ page }) => {
+  await page.goto("/products/");
+  const cards = page.locator("[data-product]:visible");
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(4);
+  await page.getByRole("button", { name: "Audio" }).click();
+  await expect(page.getByRole("button", { name: "Audio" })).toHaveAttribute("aria-pressed", "true");
+  const audio = await cards.count();
+  expect(audio).toBeGreaterThan(0);
+  expect(audio).toBeLessThan(total);
+  await page.getByRole("button", { name: "All" }).click();
+  await page.getByLabel("Sort by").selectOption("price-asc");
+  const prices = (await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-price")))).map(Number);
+  expect(prices).toEqual([...prices].sort((a, b) => a - b));
+});
