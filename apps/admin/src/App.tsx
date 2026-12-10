@@ -36,6 +36,7 @@ const router = createBrowserRouter([
       { index: true, lazy: () => import("./pages/Overview").then((m) => ({ Component: m.Overview })) },
       { path: "discovery", lazy: () => import("./pages/Discovery").then((m) => ({ Component: m.Discovery })) },
       { path: "products", lazy: () => import("./pages/Products").then((m) => ({ Component: m.Products })) },
+      { path: "import", lazy: () => import("./pages/ProductImport").then((m) => ({ Component: m.ProductImport })) },
       { path: "opportunities", lazy: () => import("./pages/Opportunities").then((m) => ({ Component: m.Opportunities })) },
       { path: "research", lazy: () => import("./pages/Research").then((m) => ({ Component: m.Research })) },
       { path: "agents", lazy: () => import("./pages/Agents").then((m) => ({ Component: m.Agents })) },
@@ -50,7 +51,10 @@ const router = createBrowserRouter([
     ],
   },
   { path: "*", element: <Navigate to="/admin" replace /> },
-]);
+], {
+  // Served from a sub-path on GitHub Pages: "/<repo>/admin/" → basename "/<repo>".
+  basename: import.meta.env.BASE_URL.replace(/\/?admin\/?$/, "").replace(/\/$/, "") || "/",
+});
 
 export function App() {
   return (

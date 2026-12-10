@@ -1,0 +1,17 @@
+{
+  "name": "@aip/importer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Scheduled import of affiliate products (eBay, Amazon, Awin, CJ) into Supabase.",
+  "scripts": {
+    "import": "node src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0"
+  }
+}

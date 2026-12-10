@@ -56,6 +56,10 @@ npx supabase functions deploy
 
 ## 3. Your owner account
 
+No terminal? Use the **Create admin account** GitHub Action instead: see
+[PRODUCT_IMPORT.md, step 2](PRODUCT_IMPORT.md#step-2-your-admin-login).
+Automatic product import from affiliate networks is set up in the same guide.
+
 From **Project Settings → API** copy the project URL and the service role key
 (keep it secret), then:
 
