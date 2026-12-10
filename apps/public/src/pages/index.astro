@@ -1,73 +1,119 @@
 ---
 import Base from "../layouts/Base.astro";
 import ArticleCard from "../components/ArticleCard.astro";
-import { categoryPath, SECTIONS } from "@aip/shared";
-import { getContent } from "../lib/content";
+import CategoryTile from "../components/CategoryTile.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { offerStats } from "@aip/shared";
+import { getContent, indexContent } from "../lib/content";
 
 const content = await getContent();
-const latest = content.articles.slice(0, 6);
-const steps = [
-  { title: "Discover", text: "Products are found from search demand in each category." },
-  { title: "Research", text: "Independent sources are collected for every product." },
-  { title: "Verify", text: "Only claims backed by evidence survive; the rest are flagged." },
-  { title: "Score", text: "Demand, commission, evidence and competition are weighed by a fixed formula." },
-  { title: "Write and check", text: "Drafts use verified claims only, then pass automated quality rules." },
-  { title: "Publish and monitor", text: "Pages are published by a rule-based controller and links are re-checked." },
+const { categoryById } = indexContent(content);
+const withStats = content.products.map((p) => ({ product: p, stats: offerStats(p) }));
+const deals = withStats
+  .filter((x) => x.stats.saving > 0)
+  .sort((a, b) => b.stats.saving - a.stats.saving)
+  .slice(0, 4);
+const dealIds = new Set(deals.map((d) => d.product.id));
+const popular = withStats.filter((x) => !dealIds.has(x.product.id) && x.stats.best).slice(0, 8);
+const counts = new Map<string, number>();
+for (const p of content.products) if (p.categoryId) counts.set(p.categoryId, (counts.get(p.categoryId) ?? 0) + 1);
+const guides = content.articles.slice(0, 3);
+const categoryOf = (categoryId: string | null) => (categoryId ? categoryById.get(categoryId) : undefined);
+const trust = [
+  { title: "Checked products", text: "Every listing is researched against independent sources first." },
+  { title: "Fresh prices", text: "Prices older than seven days are never shown as current." },
+  { title: "Compare retailers", text: "See every retailer side by side and buy where it suits you." },
+  { title: "No extra cost", text: "We may earn a commission; you never pay more for using us." },
 ];
 ---
 <Base title={content.site.brandName} description={content.site.tagline ?? undefined}>
-  <section class="bg-gradient-to-b from-brand-50 to-white">
-    <div class="container-page py-16 sm:py-20">
-      <h1 class="max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-        Product research you can check for yourself.
-      </h1>
-      <p class="mt-5 max-w-2xl text-lg text-slate-600">
-        Every review cites its sources. Claims that independent evidence does not support are left out or flagged, and we
-        tell you how each page was produced.
-      </p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href="/reviews/" class="btn-primary">Read the reviews</a>
-        <a href="/methodology/" class="btn-secondary">How we research</a>
+  <section class="bg-gradient-to-br from-brand-800 via-brand-700 to-emerald-600 text-white">
+    <div class="container-page grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
+      <div>
+        <p class="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider">Prices compared daily</p>
+        <h1 class="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">Shop smarter. Pay the best price.</h1>
+        <p class="mt-4 max-w-xl text-lg text-emerald-50">
+          Products we have checked, with prices from trusted retailers side by side. Find what you need and buy it for less.
+        </p>
+        <form action="/search/" method="get" role="search" class="mt-8 flex max-w-xl overflow-hidden rounded-full bg-white shadow-lg">
+          <label for="hero-q" class="sr-only">Search products</label>
+          <input id="hero-q" name="q" type="search" placeholder="What are you shopping for?" class="min-w-0 flex-1 px-5 py-3 text-slate-900 focus:outline-none" />
+          <button type="submit" class="bg-accent-500 px-6 font-semibold text-white hover:bg-accent-600">Search</button>
+        </form>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="/deals/" class="btn bg-white text-brand-800 hover:bg-brand-50">Shop deals</a>
+          <a href="/products/" class="btn border border-white/60 text-white hover:bg-white/10">Shop all products</a>
+        </div>
       </div>
+      {deals[0] && (
+        <div class="hidden lg:block">
+          <div class="mx-auto max-w-sm rotate-1 text-slate-800">
+            <ProductCard product={deals[0].product} category={categoryOf(deals[0].product.categoryId)} />
+          </div>
+        </div>
+      )}
     </div>
   </section>
 
-  <section class="container-page py-12" aria-labelledby="latest">
-    <div class="flex items-end justify-between gap-4">
-      <h2 id="latest" class="text-2xl font-bold text-slate-900">Latest research</h2>
-      <a href="/search/" class="text-sm font-medium text-brand-700 hover:underline">Search everything</a>
-    </div>
-    {latest.length === 0 ? (
-      <p class="mt-6 text-slate-600">Nothing is published yet. New research appears here as soon as it passes our checks.</p>
-    ) : (
-      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{latest.map((a) => <ArticleCard article={a} />)}</div>
-    )}
+  <section class="border-b border-slate-200 bg-white" aria-label="Why shop with us">
+    <ul class="container-page grid gap-4 py-6 sm:grid-cols-2 lg:grid-cols-4">
+      {trust.map((t) => (
+        <li class="flex gap-3">
+          <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white" aria-hidden="true">✓</span>
+          <span><span class="block font-semibold text-slate-900">{t.title}</span><span class="block text-sm text-slate-600">{t.text}</span></span>
+        </li>
+      ))}
+    </ul>
   </section>
 
   {content.categories.length > 0 && (
-    <section class="container-page py-8" aria-labelledby="categories">
-      <h2 id="categories" class="text-2xl font-bold text-slate-900">Categories</h2>
-      <ul class="mt-6 flex flex-wrap gap-3">
-        {content.categories.map((c) => (
-          <li><a href={categoryPath(c.slug)} class="btn-secondary">{c.name}</a></li>
-        ))}
-      </ul>
+    <section class="container-page py-12" aria-labelledby="shop-by-category">
+      <div class="flex items-end justify-between gap-4">
+        <h2 id="shop-by-category" class="text-2xl font-bold text-slate-900">Shop by category</h2>
+        <a href="/categories/" class="text-sm font-semibold text-brand-700 hover:underline">All categories</a>
+      </div>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {content.categories.map((c) => <CategoryTile category={c} count={counts.get(c.id) ?? 0} />)}
+      </div>
     </section>
   )}
 
-  <section class="container-page py-12" aria-labelledby="how">
-    <h2 id="how" class="text-2xl font-bold text-slate-900">How a page gets published</h2>
-    <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {steps.map((s, i) => (
-        <li class="card">
-          <p class="text-sm font-semibold text-brand-700">Step {i + 1}</p>
-          <p class="mt-1 font-semibold text-slate-900">{s.title}</p>
-          <p class="mt-1 text-sm text-slate-600">{s.text}</p>
-        </li>
-      ))}
-    </ol>
-    <p class="mt-6 text-sm text-slate-600">
-      Browse by format: {SECTIONS.map((s, i) => <>{i > 0 && " · "}<a href={`/${s.path}/`} class="text-brand-700 hover:underline">{s.label}</a></>)}
-    </p>
+  {deals.length > 0 && (
+    <section class="container-page py-8" aria-labelledby="top-deals">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <h2 id="top-deals" class="text-2xl font-bold text-slate-900">Top deals</h2>
+          <p class="text-sm text-slate-600">The biggest gaps between retailers right now. Buy at the cheapest.</p>
+        </div>
+        <a href="/deals/" class="text-sm font-semibold text-brand-700 hover:underline">See all deals</a>
+      </div>
+      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {deals.map(({ product }) => <ProductCard product={product} category={categoryOf(product.categoryId)} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="container-page py-8" aria-labelledby="popular">
+    <div class="flex items-end justify-between gap-4">
+      <h2 id="popular" class="text-2xl font-bold text-slate-900">Popular products</h2>
+      <a href="/products/" class="text-sm font-semibold text-brand-700 hover:underline">Shop all</a>
+    </div>
+    {popular.length === 0 && deals.length === 0 ? (
+      <p class="mt-6 text-slate-600">No products are listed yet. New products appear here as soon as they pass our checks.</p>
+    ) : (
+      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {popular.map(({ product }) => <ProductCard product={product} category={categoryOf(product.categoryId)} />)}
+      </div>
+    )}
   </section>
+
+  {guides.length > 0 && (
+    <section class="container-page py-12" aria-labelledby="buying-advice">
+      <div class="flex items-end justify-between gap-4">
+        <h2 id="buying-advice" class="text-2xl font-bold text-slate-900">Buying advice</h2>
+        <a href="/guides/" class="text-sm font-semibold text-brand-700 hover:underline">All guides</a>
+      </div>
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{guides.map((a) => <ArticleCard article={a} />)}</div>
+    </section>
+  )}
 </Base>

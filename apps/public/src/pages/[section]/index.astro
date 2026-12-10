@@ -2,8 +2,9 @@
 import Base from "../../layouts/Base.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import ArticleCard from "../../components/ArticleCard.astro";
-import { daysSince, formatGbp, goPath, productFullName, productPath, SECTIONS, type Section } from "@aip/shared";
-import { getContent } from "../../lib/content";
+import { offerStats, SECTIONS, type Section } from "@aip/shared";
+import ProductCard from "../../components/ProductCard.astro";
+import { getContent, indexContent } from "../../lib/content";
 
 export function getStaticPaths() {
   return SECTIONS.map((section) => ({ params: { section: section.path }, props: { section } }));
@@ -15,35 +16,35 @@ interface Props {
 const { section } = Astro.props;
 const content = await getContent();
 const articles = content.articles.filter((a) => a.type === section.type);
-// The deals page also lists fresh offers (checked in the last seven days).
-const offers = section.type === "deal"
+const { categoryById } = indexContent(content);
+// The deals page lists products whose fresh prices (checked in the last seven
+// days) differ between retailers, biggest saving first.
+const deals = section.type === "deal"
   ? content.products
-      .flatMap((p) => p.offers.map((o) => ({ product: p, offer: o })))
-      .filter(({ offer }) => offer.price != null && (daysSince(offer.lastCheckedAt) ?? 99) <= 7)
-      .slice(0, 50)
+      .map((p) => ({ product: p, stats: offerStats(p) }))
+      .filter(({ stats }) => stats.best)
+      .sort((a, b) => b.stats.saving - a.stats.saving)
+      .slice(0, 48)
   : [];
 ---
 <Base title={section.label} description={section.description}>
   <PageHeader title={section.label} intro={section.description} crumbs={[{ href: "/", label: "Home" }]} />
   <div class="container-page py-10">
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{articles.map((a) => <ArticleCard article={a} />)}</div>
-    {articles.length === 0 && <p class="text-slate-600">Nothing is published here yet.</p>}
-    {offers.length > 0 && (
-      <section class="mt-12">
-        <h2 class="text-xl font-bold text-slate-900">Current offers</h2>
-        <ul class="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
-          {offers.map(({ product, offer }) => (
-            <li class="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div>
-                <a href={productPath(product.slug)} class="font-medium text-slate-900 hover:text-brand-700">{productFullName(product)}</a>
-                <p class="text-sm text-slate-600">{formatGbp(offer.price)} at {offer.merchantName}</p>
-              </div>
-              <a href={offer.linkSlug ? goPath(offer.linkSlug) : offer.url} rel="sponsored nofollow noopener" target="_blank" class="btn-primary py-1.5">View deal</a>
-            </li>
-          ))}
-        </ul>
-        <p class="mt-2 text-xs text-slate-500">Affiliate links: we may earn a commission.</p>
+    {deals.length > 0 && (
+      <section aria-labelledby="current-deals" class="mb-12">
+        <h2 id="current-deals" class="text-xl font-bold text-slate-900">Today's best prices</h2>
+        <p class="mt-1 text-sm text-slate-600">Savings are the difference between retailers' current prices. Affiliate links: we may earn a commission.</p>
+        <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {deals.map(({ product }) => <ProductCard product={product} category={product.categoryId ? categoryById.get(product.categoryId) : undefined} />)}
+        </div>
       </section>
     )}
+    {articles.length > 0 && (
+      <>
+        {deals.length > 0 && <h2 class="mb-5 text-xl font-bold text-slate-900">Deal round-ups</h2>}
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{articles.map((a) => <ArticleCard article={a} />)}</div>
+      </>
+    )}
+    {articles.length === 0 && deals.length === 0 && <p class="text-slate-600">Nothing is published here yet.</p>}
   </div>
 </Base>

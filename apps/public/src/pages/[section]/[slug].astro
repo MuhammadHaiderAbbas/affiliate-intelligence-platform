@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Prose from "../../components/Prose.astro";
-import OfferTable from "../../components/OfferTable.astro";
+import BuyBox from "../../components/BuyBox.astro";
 import { formatDate, linkSourceReferences, productFullName, productPath, sectionForType, type Article } from "@aip/shared";
 import { getContent, indexContent } from "../../lib/content";
 
@@ -58,7 +58,7 @@ const jsonLd = {
           {products.map((p) => (
             <div>
               <h3 class="mb-3 text-lg font-semibold"><a href={productPath(p.slug)} class="hover:text-brand-700">{productFullName(p)}</a></h3>
-              <OfferTable offers={p.offers} productName={productFullName(p)} />
+              <BuyBox offers={p.offers} productName={productFullName(p)} />
             </div>
           ))}
         </section>

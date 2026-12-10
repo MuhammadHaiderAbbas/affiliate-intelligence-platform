@@ -1,0 +1,49 @@
+---
+// Retailer price comparison with buy buttons. Links are affiliate links
+// (rel="sponsored"); prices older than seven days are not shown.
+import { formatDate, formatGbp, goPath, isFreshOffer, sortedOffers, type Offer } from "@aip/shared";
+interface Props {
+  offers: Offer[];
+  productName: string;
+}
+const { offers, productName } = Astro.props;
+const list = sortedOffers(offers);
+const availability: Record<string, string> = {
+  in_stock: "In stock",
+  out_of_stock: "Out of stock",
+  preorder: "Pre-order",
+  unknown: "Check stock",
+};
+---
+{list.length === 0 ? (
+  <p class="rounded-lg border border-slate-200 p-4 text-sm text-slate-500">No retailers are listed for this product yet.</p>
+) : (
+  <ul class="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label={`Where to buy ${productName}`}>
+    {list.map((o, i) => {
+      const fresh = isFreshOffer(o);
+      return (
+        <li class:list={["flex flex-wrap items-center gap-3 p-4", i === 0 && fresh && "bg-brand-50"]}>
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold text-slate-900">
+              {o.merchantName}
+              {i === 0 && fresh && list.length > 1 && <span class="ml-2 inline-block whitespace-nowrap rounded-full bg-brand-700 px-2 py-0.5 align-middle text-xs font-bold text-white">Best price</span>}
+            </p>
+            <p class:list={["text-xs", o.availability === "in_stock" ? "text-emerald-700" : "text-slate-500"]}>
+              {availability[o.availability] ?? "Check stock"}{o.lastCheckedAt && ` · checked ${formatDate(o.lastCheckedAt)}`}
+            </p>
+          </div>
+          <p class="text-xl font-bold text-slate-900">{fresh ? formatGbp(o.price) : <span class="text-sm font-normal text-slate-500">See retailer</span>}</p>
+          <a
+            href={o.linkSlug ? goPath(o.linkSlug) : o.url}
+            rel="sponsored nofollow noopener"
+            target="_blank"
+            class:list={[i === 0 ? "btn-buy" : "btn-secondary", "w-full sm:w-auto"]}
+          >Buy at {o.merchantName}<span class="sr-only"> (opens in a new tab)</span></a>
+        </li>
+      );
+    })}
+  </ul>
+)}
+<p class="mt-2 text-xs text-slate-500">
+  We may earn a commission when you buy through these links, at no extra cost to you. Prices change: check the retailer before you buy.
+</p>
