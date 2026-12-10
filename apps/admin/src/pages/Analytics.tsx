@@ -6,7 +6,7 @@ import { q, supabase } from "../lib/supabase";
 
 interface Click { clicked_at: string; visitor_hash: string; referrer_host: string | null; affiliate_links: { slug: string } | null; articles: { title: string } | null }
 interface Transaction { id: string; external_id: string; sale_amount: number | null; commission: number; currency: string; status: string; occurred_at: string; affiliate_networks: { name: string } | null }
-interface Revenue { id: string; period_start: string; period_end: string; affiliate_revenue: number; stripe_revenue: number; currency: string }
+interface Revenue { id: string; period_start: string; period_end: string; affiliate_revenue: number; currency: string }
 
 const MAX_CLICKS = 5000;
 
@@ -33,7 +33,7 @@ export function Analytics() {
     .select("id, external_id, sale_amount, commission, currency, status, occurred_at, affiliate_networks(name)")
     .order("occurred_at", { ascending: false }).limit(100)));
   const revenue = useLoad("revenue", () => q<Revenue[]>(supabase.from("revenue_reports")
-    .select("id, period_start, period_end, affiliate_revenue, stripe_revenue, currency").order("period_start", { ascending: false }).limit(24)));
+    .select("id, period_start, period_end, affiliate_revenue, currency").order("period_start", { ascending: false }).limit(24)));
 
   const summary = useMemo(() => {
     const rows = clicks.data ?? [];
@@ -64,7 +64,7 @@ export function Analytics() {
   );
 
   return (
-    <Page title="Analytics" description="Affiliate clicks are counted with a salted daily hash, so unique visitors are estimated without storing IP addresses. Commission is reported by affiliate networks and kept separate from Stripe revenue."
+    <Page title="Analytics" description="Affiliate clicks are counted with a salted daily hash, so unique visitors are estimated without storing IP addresses. Commission is reported by affiliate networks."
       actions={
         <select className="input w-40" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
           {[7, 30, 90].map((d) => <option key={d} value={d}>Last {d} days</option>)}
@@ -110,7 +110,6 @@ export function Analytics() {
           <Table rows={revenue.data} rowKey={(r) => r.id} empty="No revenue reports yet." columns={[
             { header: "Period", render: (r) => `${formatDate(r.period_start)} – ${formatDate(r.period_end)}` },
             { header: "Affiliate", render: (r) => formatGbp(r.affiliate_revenue) },
-            { header: "Stripe", render: (r) => formatGbp(r.stripe_revenue) },
           ]} />
         </LoadState>
       </Card>

@@ -7,7 +7,6 @@ This puts the platform online using free plans only:
 | GitHub | Code, CI, deploys, scheduled rebuilds | Actions minutes are unlimited for public repos and limited for private ones. |
 | Supabase Free | Postgres, Auth, Edge Functions, pg_cron, Vault | 500 MB database. Projects pause after a week without activity; the health-check workflow keeps it active. |
 | Cloudflare Pages | Both websites on `*.pages.dev` | No custom domain needed. |
-| Stripe test mode | Subscriptions and paid reports | No business verification needed for test mode. No real money moves. |
 | AI / search | Agents | `mock` providers are free and offline. Real free tiers are optional (step 7). |
 
 You need Node 22 (`.nvmrc`), `corepack enable` (for pnpm), and a terminal.
@@ -111,8 +110,6 @@ Variables (these are public values):
 | `PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → anon public key |
 | `PUBLIC_SITE_URL` | `https://affiliate-intelligence.pages.dev` |
 | `ADMIN_SITE_URL` | `https://affiliate-intelligence-admin.pages.dev` |
-| `PUBLIC_BILLING_ENABLED` | `false` until step 6 |
-| `PUBLIC_REGISTRATION_ENABLED` | `false` |
 | `CF_PAGES_PUBLIC_PROJECT`, `CF_PAGES_ADMIN_PROJECT` | Only if you used other names |
 | `PUBLIC_CF_ANALYTICS_TOKEN` | Optional: Cloudflare Web Analytics (free, cookieless) |
 
@@ -149,29 +146,7 @@ With the mock providers the pipeline runs end to end, and the quality gate
 then rejects the drafts because their evidence is mock. That is the
 safety net working. Switch on real providers (step 7) to publish.
 
-## 7. Stripe in test mode
-
-1. Create a Stripe account and stay in **test mode**. Copy the test secret key
-   (`sk_test_...`).
-2. Create the products, prices, customer portal and webhook endpoint:
-
-   ```bash
-   STRIPE_SECRET_KEY=sk_test_... SUPABASE_URL=https://<ref>.supabase.co \
-     node scripts/stripe-setup.mjs
-   ```
-
-3. Paste the printed `STRIPE_*` lines and `BILLING_ENABLED=true` into
-   `supabase/functions/.env`, also set `STRIPE_SECRET_KEY`, and run
-   `npx supabase secrets set --env-file supabase/functions/.env`.
-4. Set the GitHub variable `PUBLIC_BILLING_ENABLED=true` and redeploy the
-   websites.
-5. Test with card `4242 4242 4242 4242`, any future date and any CVC.
-
-Customers need an account to subscribe. Until public registration is on,
-invite them from Supabase. Paid research reports are put on sale from the
-dashboard's Research page.
-
-## 8. Real AI and search (optional, free tiers)
+## 7. Real AI and search (optional, free tiers)
 
 Set in `supabase/functions/.env`, then `npx supabase secrets set ...` again:
 
@@ -215,5 +190,3 @@ pipeline publish with fictional data locally, add `ALLOW_MOCK_PUBLISH=true` to
   Have them reviewed for your business and jurisdiction (UK GDPR, CAP Code,
   consumer law).
 - Replace the placeholder brand name on the dashboard's Settings page.
-- Stripe live mode needs `STRIPE_ALLOW_LIVE=true`, live keys, a live webhook
-  and an activated Stripe account. Leave this until you are ready.

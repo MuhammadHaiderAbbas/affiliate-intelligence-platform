@@ -4,8 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // Routes the specification requires on the public site.
 const ROUTES = [
   "/", "/categories/", "/products/", "/reviews/", "/comparisons/", "/guides/", "/articles/", "/alternatives/", "/deals/",
-  "/search/", "/about/", "/methodology/", "/affiliate-disclosure/", "/pricing/", "/login/", "/register/",
-  "/account/", "/billing/", "/privacy/", "/cookies/", "/terms/",
+  "/search/", "/about/", "/methodology/", "/affiliate-disclosure/", "/privacy/", "/cookies/", "/terms/",
 ];
 
 function trackErrors(page: Page) {
@@ -50,16 +49,6 @@ test("a review discloses affiliate links, cites sources and marks offer links as
   for (const block of jsonLd) expect(() => JSON.parse(block)).not.toThrow();
 });
 
-test("pricing lists the three plans and switches to yearly prices", async ({ page }) => {
-  await page.goto("/pricing/");
-  await expect(page.locator('[aria-labelledby="plan-free"]')).toContainText("£0");
-  await expect(page.locator('[aria-labelledby="plan-pro"]')).toContainText("£19.99");
-  await expect(page.locator('[aria-labelledby="plan-business"]')).toContainText("£49.99");
-  await page.getByText(/Yearly/).click();
-  await expect(page.locator('[aria-labelledby="plan-pro"]')).toContainText("£199.90");
-  await expect(page.locator('[aria-labelledby="plan-business"]')).toContainText("£499.90");
-});
-
 test("search finds published content", async ({ page }) => {
   await page.goto("/search/");
   await page.locator("#q").fill("ergochair");
@@ -78,7 +67,7 @@ test("sitemap and robots are generated", async ({ request }) => {
   expect(await sitemap.text()).toContain("/reviews/acme-ergochair-pro-review/");
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Sitemap:");
-  expect(robots).toMatch(/Disallow: \/account\//);
+  expect(robots).toMatch(/Disallow: \/admin\//);
 });
 
 test("Cloudflare Pages files set a strict CSP and route /go/ links", async () => {

@@ -43,8 +43,6 @@ const footerColumns = [
     links: [
       { href: "/methodology/", label: "How we check products" },
       { href: "/affiliate-disclosure/", label: "Affiliate disclosure" },
-      { href: "/account/", label: "Your account" },
-      { href: "/pricing/", label: "Membership" },
     ],
   },
   {
@@ -110,7 +108,6 @@ const current = Astro.url.pathname;
         </form>
         <div class="ml-auto flex items-center gap-2 text-sm">
           <a href="/search/" class="btn-secondary whitespace-nowrap px-3 md:hidden">Search</a>
-          <a href="/login/" data-account-link class="btn-secondary whitespace-nowrap px-3">Log in</a>
         </div>
       </div>
       <nav aria-label="Main" class="border-t border-slate-100">
@@ -162,20 +159,6 @@ const current = Astro.url.pathname;
         and availability change; check the retailer before you buy.
       </p>
     </footer>
-    <script>
-      // Show "Account" instead of "Log in" when a Supabase session is stored.
-      // (Only checks that a session exists; pages that need one verify it.)
-      const link = document.querySelector<HTMLAnchorElement>("[data-account-link]");
-      try {
-        const signedIn = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
-        if (link && signedIn) {
-          link.textContent = "Account";
-          link.href = "/account/";
-        }
-      } catch {
-        /* storage unavailable */
-      }
-    </script>
     {config.cfAnalyticsToken && (
       <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: config.cfAnalyticsToken })}></script>
     )}

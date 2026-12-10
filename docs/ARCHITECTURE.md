@@ -6,16 +6,16 @@
  │ apps/public  static Astro site       │   │ Postgres                                  │
  │   built from published rows (anon    │──▶│   public   content, catalogue (RLS)       │
  │   key + RLS); /go/* → track-click    │   │   private  job queue, roles, audit, Vault │
- │ apps/admin   React dashboard         │──▶│   billing  Stripe mirror (no card data)   │
+ │ apps/admin   React dashboard         │──▶│                                           │
  │   anon key + staff JWT; RLS and      │   │ pg_cron ─ every minute, only if jobs due ─┐│
  │   admin_* functions decide access    │   │ Edge Functions (Deno)                     ││
  └──────────────────────────────────────┘   │   job-worker ◀────────────────────────────┘│
         ▲  rebuild (repository_dispatch,    │   discovery-start, track-click            │
-        │  every 6 h, on push)              │   stripe-checkout / -portal / -webhook    │
- ┌──────┴───────────────┐                   │   stripe-subscription-sync / -refund-req. │
+        │  every 6 h, on push)              │                                           │
+ ┌──────┴───────────────┐                   │                                           │
  │ GitHub Actions       │◀──────────────────│                                           │
  └──────────────────────┘   after publish   └───────────────────────────────────────────┘
-                                                  │ AI gateway        │ search providers │ Stripe (test)
+                                                  │ AI gateway        │ search providers
 ```
 
 ## Database
@@ -30,13 +30,14 @@ Migrations in `supabase/migrations` run in order:
 | `0400_discovery_research_intelligence` | Discovery jobs, search results, evidence, research reports, scores, demand signals |
 | `0500_agents_editorial_publishing` | Agents and versioned instructions, runs, articles, versions, checks, publishing |
 | `0600_tracking_analytics` | Affiliate links, clicks (salted hash, no IPs), transactions, reports |
-| `0700_billing` | Customers, subscriptions, payments, invoices, webhook events, report purchases, refunds, entitlements |
+| `0700_billing` | Stripe billing (removed again by `1600_affiliate_catalogue`) |
 | `0800_system_compliance` | Job queue, schedules, rate limits, settings, provider health, policy rules |
 | `0900_row_level_security` | Policies for every table, and the article guard trigger |
-| `1000_dashboard_api` | `admin_*` functions used by the dashboard, `get_report`, `subscriber_opportunities` |
+| `1000_dashboard_api` | `admin_*` functions used by the dashboard |
 | `1100_reference_data` | Queues, schedules, settings, policy rules, disclosures, agents (all environments) |
 | `1200_scheduling` | pg_cron jobs, the worker secret in Vault, housekeeping |
 | `1300_ai_articles` | AI article columns, generation runs (one per UK slot per day), publish/unpublish functions |
+| `1600_affiliate_catalogue` | Removes subscriptions and billing; a tracked /go/ link for every https retailer offer; overview without Stripe figures |
 
 `supabase/seed.sql` holds fictional demo data for local development only.
 `supabase/tests/database` holds the pgTAP tests (`supabase test db`).
@@ -118,24 +119,11 @@ the quality gate outside local development.
    content-changed` to GitHub; the deploy workflow rebuilds the static site
    with `PUBLIC_REQUIRE_LIVE_DATA=true`, so it can never deploy demo content.
 
-## Billing
-
-- `stripe-checkout` accepts a plan key or a report ID, never a price. Plan
-  keys map to Price IDs from function secrets; report prices come from the
-  database.
-- `stripe-webhook` verifies the signature, stores each event once
-  (`stripe_event_id` is unique), re-fetches subscriptions from Stripe and
-  updates `billing.*`. Entitlements come only from this data.
-- `stripe-portal` opens the Stripe customer portal; `stripe-refund-request`
-  (admins) records and creates refunds; `stripe-subscription-sync` repairs
-  drift.
-
 ## Websites
 
 - **Public site** (Astro, static): content is loaded at build time through
   PostgREST with the anon key, so row level security limits it to published
-  rows. The account, billing and pricing pages call Supabase and Edge
-  Functions from the browser. `_headers` (strict CSP) and `_redirects`
+  rows. There are no visitor accounts or payments. `_headers` (strict CSP) and `_redirects`
   (`/go/<slug>/` → `track-click`) are generated for Cloudflare Pages.
 - **Dashboard** (React + Vite): a single-page app; pages load on demand. It
   uses only the anon key and the staff member's session.

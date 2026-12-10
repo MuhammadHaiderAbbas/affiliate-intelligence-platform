@@ -9,7 +9,7 @@ export const GET: APIRoute = async ({ site }) => {
   const base = site?.toString().replace(/\/$/, "") ?? "";
   const entries: Array<{ path: string; lastmod?: string | null }> = [
     { path: "/" },
-    ...["/categories/", "/products/", "/search/", "/about/", "/methodology/", "/affiliate-disclosure/", "/pricing/", "/privacy/", "/cookies/", "/terms/"].map((path) => ({ path })),
+    ...["/categories/", "/products/", "/search/", "/about/", "/methodology/", "/affiliate-disclosure/", "/privacy/", "/cookies/", "/terms/"].map((path) => ({ path })),
     ...SECTIONS.map((s) => ({ path: `/${s.path}/` })),
     ...content.categories.map((c) => ({ path: categoryPath(c.slug) })),
     ...content.products.map((p) => ({ path: productPath(p.slug), lastmod: p.lastVerifiedAt })),

@@ -4,8 +4,6 @@ interface ImportMetaEnv {
   readonly PUBLIC_SITE_URL?: string;
   readonly ADMIN_SITE_URL?: string;
   readonly PUBLIC_ADMIN_SITE_URL?: string;
-  readonly PUBLIC_BILLING_ENABLED?: string;
-  readonly PUBLIC_REGISTRATION_ENABLED?: string;
   readonly PUBLIC_CF_ANALYTICS_TOKEN?: string;
   readonly PUBLIC_REQUIRE_LIVE_DATA?: string;
 }

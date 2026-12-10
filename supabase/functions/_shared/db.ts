@@ -1,5 +1,5 @@
 // Direct Postgres access for Edge Functions (SUPABASE_DB_URL is provided by
-// the platform). Used for the private and billing schemas, which are not
+// the platform). Used for the private schema, which are not
 // exposed through the Data API, and for multi-statement transactions.
 import { postgres } from "./deps.ts";
 import { requireEnv } from "./env.ts";

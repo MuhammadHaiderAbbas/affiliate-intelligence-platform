@@ -3,32 +3,23 @@
 ## Secrets
 
 - Browsers only ever receive the Supabase **anon** key and public URLs. The
-  service role key, database URL, Stripe secret key, webhook secret and AI or
+  service role key, database URL and AI or
   search keys exist only as Supabase Edge Function secrets (and, for one-off
   scripts, on your own machine). An end-to-end test fails the build if a
   secret-looking string appears in either website's output.
-- No card data is stored: Stripe Checkout and the customer portal collect it.
-  The database keeps Stripe IDs, amounts and statuses only.
-- Live Stripe keys are refused unless `STRIPE_ALLOW_LIVE=true`; live-mode
-  webhook events are ignored under the same rule.
+- There are no payments or visitor accounts: the site takes no card data.
 
 ## Access control
 
-- Row level security is enabled on every table in `public`; the `private` and
-  `billing` schemas are not exposed through the API at all.
+- Row level security is enabled on every table in `public`; the `private`
+  schema is not exposed through the API at all.
 - Roles: `owner`, `admin`, `editor`, `viewer`, stored in `private.user_roles`
-  and granted only by owners through audited functions. Public sign-up is
-  disabled at first: customers are invited until you switch registration on
-  (`enable_signup` in Supabase Auth plus `PUBLIC_REGISTRATION_ENABLED`).
+  and granted only by owners through audited functions. There is no
+  public sign-up and no visitor accounts.
 - Editors work on unpublished articles only. A trigger stops any browser
   session from publishing, unpublishing, changing a live article or marking
   its own work as checked. Only the publication controller (Edge Function)
   can publish.
-- Subscriptions are unlocked only by verified Stripe webhooks (signature
-  checked, each event processed once by `stripe_event_id`), never by the
-  checkout success page.
-- Paid reports are served by `get_report()`, which checks the purchase or a
-  Business subscription in the database.
 
 ## AI agents
 

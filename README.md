@@ -9,12 +9,14 @@ code decides what is good enough to publish. Everything runs on free tiers.
 | `apps/public` | Public website (Astro, static) | Cloudflare Pages, `*.pages.dev` |
 | `apps/admin` | Staff dashboard (React + Vite) | Cloudflare Pages, `*.pages.dev` |
 | `supabase/migrations` | Postgres schema, row level security, job queue, scheduling | Supabase Free |
-| `supabase/functions` | Edge Functions: job worker, agents, Stripe, click tracking | Supabase Free |
-| `packages/shared` | Plans, formatting, routes and safe Markdown shared by both apps | – |
+| `supabase/functions` | Edge Functions: job worker, agents, click tracking | Supabase Free |
+| `packages/shared` | Formatting, routes and safe Markdown shared by both apps | – |
 | `packages/article-engine` | AI articles: Claude writes, reviews and publishes 2 a day ([docs](docs/AI_ARTICLES.md)) | GitHub Actions |
 | `.github/workflows` | CI, deploys, health check | GitHub Actions |
 
-Billing uses **Stripe test mode**. AI and search default to **offline mock
+It is an affiliate storefront: no memberships or payments. Products, categories,
+retailers, affiliate links and prices are managed on the dashboard's Products,
+Categories and Retailers & links pages. AI and search default to **offline mock
 providers**, so the whole pipeline runs without any API key; free tiers of
 Gemini, Groq, OpenRouter, Tavily, Brave or a self-hosted SearXNG can be
 switched on later.
@@ -63,6 +65,5 @@ model: **[SECURITY.md](SECURITY.md)**.
 - The legal pages (privacy, cookies, terms, affiliate disclosure) are
   **templates**. Have them reviewed before you take real customers.
 - The brand "Affiliate Intelligence" is a placeholder.
-- Stripe live mode is refused until `STRIPE_ALLOW_LIVE=true` is set on purpose.
-- Affiliate network APIs are not integrated yet: programmes, offers and
-  commissions are entered in the dashboard.
+- The live site is https://familyhaven.online/ (GitHub Pages, custom domain
+  from the `CNAME` file) with the dashboard at https://familyhaven.online/admin/.

@@ -34,9 +34,6 @@ select throws_ok($$ select public.admin_overview() $$, '42501', 'staff only', 'c
 select throws_ok($$ select public.admin_grant_role('b0000000-0000-4000-8000-00000000000d', 'admin') $$,
   '42501', 'only owners can grant roles', 'customer cannot grant themselves a role');
 select is((select count(*)::int from public.profiles), 1, 'customer sees only their own profile');
-select is((select tier from public.my_entitlement()), 'free', 'customer without a subscription is on the free tier');
-select throws_ok($$ select * from public.subscriber_opportunities() $$, '42501', null,
-  'opportunity rankings need a paid plan');
 update public.system_settings set value = 'true' where key = 'emergency.stop';
 reset role;
 select is((select value from public.system_settings where key = 'emergency.stop'), 'false'::jsonb,

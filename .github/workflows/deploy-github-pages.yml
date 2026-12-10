@@ -1,8 +1,13 @@
 name: Deploy public site to GitHub Pages
 
-# Free hosting for the public site at https://<owner>.github.io/<repo>/, and
-# the admin dashboard at https://<owner>.github.io/<repo>/admin/, with no
-# secrets needed. Builds apps/public and rewrites its links for the repo path.
+# Free hosting for the public site at https://familyhaven.online/ and the admin
+# dashboard at https://familyhaven.online/admin/, with no secrets needed.
+#
+# Custom domain: the domain comes from the CNAME file at the repository root
+# (or the PAGES_CUSTOM_DOMAIN variable, which wins). The site is then built for
+# the domain root, and CNAME is copied into the build so GitHub Pages keeps the
+# domain. Without either, it falls back to https://<owner>.github.io/<repo>/
+# and rewrites its links for the repo path.
 # It reads live data from the Supabase project iemfjnspqlobfjvucdsi. To point
 # it at another project, set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY
 # under Settings > Secrets and variables > Actions > Variables (the publishable
@@ -20,6 +25,7 @@ on:
       - "pnpm-lock.yaml"
       - "scripts/github-pages-base.mjs"
       - "scripts/github-pages-admin.mjs"
+      - "CNAME"
       - ".github/workflows/deploy-github-pages.yml"
   schedule:
     - cron: "47 */6 * * *"
@@ -41,9 +47,7 @@ jobs:
     env:
       PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://iemfjnspqlobfjvucdsi.supabase.co' }}
       PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_XmC893WTfmjviOz7HNUGKA_MLBIdrKF' }}
-      PUBLIC_BILLING_ENABLED: ${{ vars.PUBLIC_BILLING_ENABLED }}
-      PUBLIC_REGISTRATION_ENABLED: ${{ vars.PUBLIC_REGISTRATION_ENABLED }}
-      PAGES_ORIGIN: https://${{ github.repository_owner }}.github.io
+      PAGES_CUSTOM_DOMAIN: ${{ vars.PAGES_CUSTOM_DOMAIN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,20 +58,39 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # github.event.repository is missing on scheduled and called runs, so the
-      # path comes from GITHUB_REPOSITORY ("owner/repo").
-      - name: Work out the Pages path
-        run: echo "PAGES_BASE=/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
+      # Custom domain: served from the root. Otherwise the project path, which
+      # comes from GITHUB_REPOSITORY ("owner/repo") because
+      # github.event.repository is missing on scheduled runs.
+      - name: Work out the site address
+        run: |
+          domain="${PAGES_CUSTOM_DOMAIN:-}"
+          if [ -z "$domain" ] && [ -f CNAME ]; then domain="$(head -n1 CNAME)"; fi
+          domain="$(printf '%s' "$domain" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -n "$domain" ]; then
+            echo "PAGES_DOMAIN=$domain" >> "$GITHUB_ENV"
+            echo "PAGES_ORIGIN=https://$domain" >> "$GITHUB_ENV"
+            echo "PAGES_BASE=" >> "$GITHUB_ENV"
+          else
+            owner="${GITHUB_REPOSITORY_OWNER,,}"
+            echo "PAGES_ORIGIN=https://$owner.github.io" >> "$GITHUB_ENV"
+            echo "PAGES_BASE=/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
+          fi
       - name: Build public site
-        run: PUBLIC_SITE_URL="${PAGES_ORIGIN,,}" pnpm build:public
-      - name: Rewrite links for the repository path
-        run: node scripts/github-pages-base.mjs apps/public/dist "${PAGES_ORIGIN,,}" "$PAGES_BASE" "$PUBLIC_SUPABASE_URL"
+        run: PUBLIC_SITE_URL="$PAGES_ORIGIN" pnpm build:public
+      - name: Point links at the site address
+        run: node scripts/github-pages-base.mjs apps/public/dist "$PAGES_ORIGIN" "${PAGES_BASE:-/}" "$PUBLIC_SUPABASE_URL"
       # The admin dashboard at <site>/admin/, added after the rewrite above so
       # its own router paths are left alone.
       - name: Build admin dashboard
-        run: ADMIN_BASE="$PAGES_BASE/admin/" PUBLIC_SITE_URL="${PAGES_ORIGIN,,}$PAGES_BASE" pnpm build:admin
+        run: ADMIN_BASE="$PAGES_BASE/admin/" PUBLIC_SITE_URL="$PAGES_ORIGIN$PAGES_BASE" pnpm build:admin
       - name: Add admin dashboard to the site
         run: node scripts/github-pages-admin.mjs apps/admin/dist apps/public/dist
+      - name: Keep the custom domain
+        if: env.PAGES_DOMAIN != ''
+        run: |
+          printf '%s\n' "$PAGES_DOMAIN" > apps/public/dist/CNAME
+          # The stylesheet must load from the domain root, not the repo path.
+          grep -q 'href="/_astro/[^"]*\.css"' apps/public/dist/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: apps/public/dist

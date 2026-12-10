@@ -1,4 +1,4 @@
-import { formatDateTime, formatGbp, formatPence } from "@aip/shared";
+import { formatDateTime, formatGbp } from "@aip/shared";
 import { ActionStatus, Card, LoadState, Page, Stat, StatusBadge, Table } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { useAction, useLoad } from "../lib/hooks";
@@ -11,8 +11,7 @@ interface Overview {
   clicks_7d: number;
   unique_visitors_7d: number;
   affiliate_commission_30d: number;
-  stripe_revenue_30d_pence: number;
-  active_subscriptions: number;
+  offers_active: number;
   ai_calls_today: number;
   search_queries_today: number;
   emergency_stop: boolean;
@@ -61,7 +60,7 @@ export function Overview() {
             <Stat label="Products" value={sum(o.products_by_status)} hint={`${o.products_by_status.published ?? 0} published, ${o.products_by_status.verified ?? 0} verified`} />
             <Stat label="Clicks (7 days)" value={o.clicks_7d} hint={`${o.unique_visitors_7d} unique visitors`} />
             <Stat label="Commission (30 days)" value={formatGbp(o.affiliate_commission_30d)} />
-            <Stat label="Stripe revenue (30 days)" value={formatPence(o.stripe_revenue_30d_pence)} hint={`${o.active_subscriptions} active subscriptions`} />
+            <Stat label="Live offers" value={o.offers_active ?? 0} hint="Active retailer prices on the site" />
             <Stat label="AI calls today" value={o.ai_calls_today} hint="Real providers only; mock calls are free" />
             <Stat label="Search queries today" value={o.search_queries_today} />
             <Stat label="Jobs" value={`${o.jobs_by_status.queued ?? 0} queued`} hint={`${o.jobs_by_status.running ?? 0} running, ${o.jobs_by_status.dead ?? 0} dead`} />

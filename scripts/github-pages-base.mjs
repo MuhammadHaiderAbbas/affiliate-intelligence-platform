@@ -1,9 +1,13 @@
-// Rewrites a built static site so it works under a GitHub Pages project path,
-// such as https://user.github.io/repo/. The public site links with root paths
-// ("/products/"), which on a project site would point outside the repo's path.
+// Prepares a built static site for GitHub Pages.
+//
+// On a custom domain (https://familyhaven.online/) the site is served from the
+// root, so pass "/" as the base path: only the /go/ links are rewritten.
+// On a project path, such as https://user.github.io/repo/, root paths
+// ("/products/") would point outside the repo's path, so they get the base.
 //
 // Usage: node scripts/github-pages-base.mjs <dist dir> <origin> <base path> [supabase url]
-//   e.g. node scripts/github-pages-base.mjs apps/public/dist https://user.github.io /repo
+//   e.g. node scripts/github-pages-base.mjs apps/public/dist https://familyhaven.online /
+//        node scripts/github-pages-base.mjs apps/public/dist https://user.github.io /repo
 //
 // - Root paths to files and folders that exist in the build get the base path,
 //   in HTML attributes and in JavaScript, JSON and XML strings.
@@ -18,7 +22,9 @@ if (!dist || !origin || !rawBase) {
   console.error("Usage: node scripts/github-pages-base.mjs <dist> <origin> <base path> [supabase url]");
   process.exit(1);
 }
-const base = `/${rawBase.replace(/^\/+|\/+$/g, "")}`;
+const trimmed = rawBase.replace(/^\/+|\/+$/g, "");
+// "" when the site is served from the domain root (custom domain).
+const base = trimmed ? `/${trimmed}` : "";
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const tops = (await readdir(dist)).filter((n) => !n.startsWith(".") && n !== "_headers" && n !== "_redirects");
@@ -30,7 +36,11 @@ const rootPath = new RegExp(`(["'\`=(])/(?=(?:${names})(?=[/"'\`?#)]|$))`, "g");
 const homeHtml = /(=["'])\/(?=["'?#])/g;
 const homeJs = /((?:location\.(?:replace|assign)\(|\.href\s*=\s*)["'`])\/(?=["'`?#])/g;
 const onOrigin = new RegExp(`${escape(origin.replace(/\/+$/, ""))}/(?!${escape(base.slice(1))}/)`, "g");
-const goLink = new RegExp(`${escape(base)}/go/([\\w-]+)/?`, "g");
+// On the domain root, only a root path ("/go/...", right after a quote or "=")
+// is a site link; "/go/" inside a retailer's own URL is left alone.
+const goLink = base
+  ? new RegExp(`${escape(base)}/go/([\\w-]+)/?`, "g")
+  : new RegExp(`(?<=["'\`=(])/go/([\\w-]+)/?`, "g");
 const click = supabaseUrl ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/track-click?slug=` : null;
 
 async function* files(dir) {
@@ -45,10 +55,13 @@ let changed = 0;
 for await (const file of files(dist)) {
   if (![".html", ".js", ".json", ".xml", ".css", ".txt"].includes(extname(file))) continue;
   const before = await readFile(file, "utf8");
-  let after = before
-    .replace(onOrigin, `${origin.replace(/\/+$/, "")}${base}/`)
-    .replace(rootPath, `$1${base}/`)
-    .replace(extname(file) === ".html" ? homeHtml : homeJs, `$1${base}/`);
+  let after = before;
+  if (base) {
+    after = after
+      .replace(onOrigin, `${origin.replace(/\/+$/, "")}${base}/`)
+      .replace(rootPath, `$1${base}/`)
+      .replace(extname(file) === ".html" ? homeHtml : homeJs, `$1${base}/`);
+  }
   if (click) after = after.replace(goLink, (_, slug) => `${click}${slug}`);
   if (after !== before) {
     await writeFile(file, after);

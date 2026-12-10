@@ -20,7 +20,7 @@ export function envInt(name: string, fallback: number): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-/** Public website URL, used for Stripe redirects and fallbacks. */
+/** Public website URL, used for links and CORS fallbacks. */
 export function publicSiteUrl(): string {
-  return (env("PUBLIC_SITE_URL") ?? "http://127.0.0.1:4321").replace(/\/+$/, "");
+  return (env("PUBLIC_SITE_URL") ?? "https://familyhaven.online").replace(/\/+$/, "");
 }
