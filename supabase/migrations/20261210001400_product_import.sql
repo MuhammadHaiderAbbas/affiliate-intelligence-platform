@@ -153,6 +153,8 @@ for each row execute function private.guard_imported_product_publish();
 -- 5. Access. The importer uses the service role; the website reads media of
 --    published products; staff read everything; admins manage sources.
 -- -----------------------------------------------------------------------------
+revoke all on public.product_media, public.import_sources, public.import_runs, public.import_skips
+  from anon, authenticated;
 alter table public.product_media enable row level security;
 alter table public.import_sources enable row level security;
 alter table public.import_runs enable row level security;
@@ -166,13 +168,13 @@ create policy "public read media of published products" on public.product_media
 
 grant insert, update, delete on public.product_media to authenticated;
 create policy "admin manage" on public.product_media for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+  using ((select public.aip_is_admin())) with check ((select public.aip_is_admin()));
 
 grant select, insert, update, delete on public.import_sources to authenticated;
 create policy "staff read" on public.import_sources for select to authenticated
   using ((select public.is_staff()));
 create policy "admin manage" on public.import_sources for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+  using ((select public.aip_is_admin())) with check ((select public.aip_is_admin()));
 
 grant select on public.import_runs to authenticated;
 create policy "staff read" on public.import_runs for select to authenticated

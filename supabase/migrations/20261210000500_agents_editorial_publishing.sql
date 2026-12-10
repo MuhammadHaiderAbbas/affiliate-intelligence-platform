@@ -31,7 +31,7 @@ create table public.agent_versions (
   unique (agent_id, version)
 );
 
-create table public.agent_runs (
+create table public.aip_agent_runs (
   id uuid primary key default gen_random_uuid(),
   agent_id uuid not null references public.agents (id) on delete cascade,
   agent_version integer not null,
@@ -49,12 +49,12 @@ create table public.agent_runs (
   finished_at timestamptz
 );
 
-create index agent_runs_started_idx on public.agent_runs (started_at desc);
-create index agent_runs_agent_idx on public.agent_runs (agent_id, started_at desc);
+create index aip_agent_runs_started_idx on public.aip_agent_runs (started_at desc);
+create index aip_agent_runs_agent_idx on public.aip_agent_runs (agent_id, started_at desc);
 
 create table public.agent_tasks (
   id uuid primary key default gen_random_uuid(),
-  agent_run_id uuid not null references public.agent_runs (id) on delete cascade,
+  agent_run_id uuid not null references public.aip_agent_runs (id) on delete cascade,
   kind text not null,
   status text not null default 'done' check (status in ('done', 'skipped', 'failed')),
   detail jsonb not null default '{}'::jsonb,

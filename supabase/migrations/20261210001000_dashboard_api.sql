@@ -24,7 +24,7 @@ stable
 set search_path = ''
 as $$
 begin
-  if not public.is_admin() then
+  if not public.aip_is_admin() then
     raise exception 'admins only' using errcode = '42501';
   end if;
 end;
@@ -82,7 +82,7 @@ begin
     'stripe_revenue_30d_pence', coalesce((select sum(amount - refunded_amount) from billing.payments
       where status = 'succeeded' and created_at > now() - interval '30 days'), 0),
     'active_subscriptions', (select count(*) from billing.subscriptions where status in ('active', 'trialing')),
-    'ai_calls_today', (select count(*) from public.agent_runs
+    'ai_calls_today', (select count(*) from public.aip_agent_runs
       where provider is not null and provider <> 'mock' and started_at >= date_trunc('day', now())),
     'search_queries_today', (select count(*) from public.search_queries
       where provider <> 'mock' and executed_at >= date_trunc('day', now())),
@@ -432,14 +432,38 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
--- Function privileges: nothing in public is executable unless granted here.
+-- Function privileges: none of this project's functions in public is
+-- executable unless granted here. Only this project's own functions are
+-- revoked, because the database may be shared with other apps.
 -- -----------------------------------------------------------------------------
-revoke execute on all functions in schema public from public, anon, authenticated;
+do $$
+declare
+  f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure
+    from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname = any (array[
+        'admin_billing_overview', 'admin_cancel_job', 'admin_enqueue', 'admin_find_user',
+        'admin_grant_role', 'admin_job_queue_summary', 'admin_list_staff', 'admin_overview',
+        'admin_recent_audit_logs', 'admin_recent_jobs', 'admin_request_publish',
+        'admin_request_unpublish', 'admin_retry_job', 'admin_revoke_role',
+        'admin_scheduled_jobs', 'admin_set_queue_paused', 'admin_update_scheduled_job',
+        'admin_worker_status', 'aip_is_admin', 'bootstrap_owner', 'can_edit_content',
+        'get_report', 'has_any_role', 'has_report_access', 'is_owner', 'is_staff',
+        'list_paid_reports', 'my_entitlement', 'my_report_purchases', 'my_roles',
+        'subscriber_opportunities'])
+  loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f);
+  end loop;
+end;
+$$;
 
 -- Used inside RLS policies, so every API role needs them.
 grant execute on function
   public.has_any_role(text[]), public.is_staff(), public.can_edit_content(),
-  public.is_admin(), public.is_owner()
+  public.aip_is_admin(), public.is_owner()
 to anon, authenticated;
 
 grant execute on function public.list_paid_reports() to anon, authenticated;

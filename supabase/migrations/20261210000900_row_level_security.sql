@@ -6,15 +6,40 @@
 -- if any public table is left without RLS.
 -- =============================================================================
 
-revoke all on all tables in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
-
+-- Only this project's own tables are touched: the database may be shared with
+-- other apps, whose tables and grants must stay as they are.
 do $$
 declare
   t text;
+  s text;
 begin
-  for t in select tablename from pg_tables where schemaname = 'public' loop
+  foreach t in array array[
+    'categories', 'products', 'product_variants', 'product_identifiers',
+    'product_embeddings', 'merchants', 'affiliate_networks',
+    'affiliate_programmes', 'product_offers', 'price_history',
+    'availability_history', 'profiles', 'user_preferences', 'sites',
+    'site_domains', 'site_settings', 'affiliate_links', 'affiliate_clicks',
+    'affiliate_transactions', 'analytics_events', 'traffic_reports',
+    'revenue_reports', 'system_settings', 'provider_health', 'policy_rules',
+    'policy_decisions', 'disclosures', 'discovery_jobs', 'search_queries',
+    'search_results', 'research_reports', 'evidence', 'evidence_conflicts',
+    'opportunity_scores', 'score_history', 'demand_signals', 'agents',
+    'agent_versions', 'aip_agent_runs', 'agent_tasks', 'articles',
+    'article_versions', 'article_products', 'article_sources',
+    'article_checks', 'publishing_jobs', 'published_pages',
+    'publication_events'
+  ] loop
+    execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('alter table public.%I enable row level security', t);
+    for s in
+      select pg_get_serial_sequence(format('public.%I', t), a.attname)
+      from pg_attribute a
+      where a.attrelid = format('public.%I', t)::regclass and a.attnum > 0 and not a.attisdropped
+    loop
+      if s is not null then
+        execute format('revoke all on sequence %s from anon, authenticated', s);
+      end if;
+    end loop;
   end loop;
 end;
 $$;
@@ -91,7 +116,7 @@ begin
     'discovery_jobs', 'search_queries', 'search_results',
     'research_reports', 'evidence', 'evidence_conflicts',
     'opportunity_scores', 'score_history', 'demand_signals',
-    'agents', 'agent_versions', 'agent_runs', 'agent_tasks',
+    'agents', 'agent_versions', 'aip_agent_runs', 'agent_tasks',
     'article_versions', 'article_checks',
     'publishing_jobs', 'published_pages', 'publication_events',
     'affiliate_clicks', 'affiliate_transactions',
@@ -122,7 +147,7 @@ begin
     execute format('grant insert, update, delete on public.%I to authenticated', t);
     execute format(
       'create policy "admin manage" on public.%I for all to authenticated '
-      'using ((select public.is_admin())) with check ((select public.is_admin()))', t);
+      'using ((select public.aip_is_admin())) with check ((select public.aip_is_admin()))', t);
   end loop;
 end;
 $$;

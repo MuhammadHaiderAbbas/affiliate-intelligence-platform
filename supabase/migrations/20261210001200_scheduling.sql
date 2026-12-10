@@ -66,7 +66,10 @@ begin
   delete from private.rate_limits where window_start < now() - interval '1 day';
   delete from public.agent_tasks where created_at < now() - interval '90 days';
   delete from public.analytics_events where occurred_at < now() - interval '180 days';
-  delete from cron.job_run_details where end_time < now() - interval '7 days';
+  -- Only this project's own cron history: the database may be shared.
+  delete from cron.job_run_details
+   where end_time < now() - interval '7 days'
+     and jobid in (select jobid from cron.job where jobname like 'aip-%');
 end;
 $$;
 
