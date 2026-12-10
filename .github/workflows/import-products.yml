@@ -25,13 +25,12 @@ concurrency:
 
 jobs:
   import:
-    if: vars.PUBLIC_SUPABASE_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write # only to send the "content-changed" event that rebuilds the site
     env:
-      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://iemfjnspqlobfjvucdsi.supabase.co' }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       IMPORT_SOURCE_ID: ${{ inputs.source_id }}
       # eBay Partner Network + eBay developer keys

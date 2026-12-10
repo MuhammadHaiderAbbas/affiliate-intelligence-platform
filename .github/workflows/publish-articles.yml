@@ -49,7 +49,7 @@ jobs:
         id: config
         env:
           HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
-          HAS_DB: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' && vars.PUBLIC_SUPABASE_URL != '' }}
+          HAS_DB: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
         run: |
           if [ "$HAS_KEY" != "true" ] || [ "$HAS_DB" != "true" ]; then
             echo "::warning::AI articles are not set up yet: add the ANTHROPIC_API_KEY and SUPABASE_SERVICE_ROLE_KEY secrets and the PUBLIC_SUPABASE_URL variable."
@@ -76,7 +76,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
-          SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://iemfjnspqlobfjvucdsi.supabase.co' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ARTICLE_SLOT: ${{ inputs.slot || 'auto' }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}

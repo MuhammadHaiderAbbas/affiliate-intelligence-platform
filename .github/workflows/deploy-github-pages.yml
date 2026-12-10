@@ -3,9 +3,10 @@ name: Deploy public site to GitHub Pages
 # Free hosting for the public site at https://<owner>.github.io/<repo>/, and
 # the admin dashboard at https://<owner>.github.io/<repo>/admin/, with no
 # secrets needed. Builds apps/public and rewrites its links for the repo path.
-# Without the Supabase repository variables it publishes the demo content (with
-# its "Demo content" banner); set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY
-# under Settings > Secrets and variables > Actions > Variables to publish live data.
+# It reads live data from the Supabase project iemfjnspqlobfjvucdsi. To point
+# it at another project, set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY
+# under Settings > Secrets and variables > Actions > Variables (the publishable
+# key is public by design; never put the service role key here).
 #
 # One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
 
@@ -38,8 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
-      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://iemfjnspqlobfjvucdsi.supabase.co' }}
+      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_XmC893WTfmjviOz7HNUGKA_MLBIdrKF' }}
       PUBLIC_BILLING_ENABLED: ${{ vars.PUBLIC_BILLING_ENABLED }}
       PUBLIC_REGISTRATION_ENABLED: ${{ vars.PUBLIC_REGISTRATION_ENABLED }}
       PAGES_ORIGIN: https://${{ github.repository_owner }}.github.io
