@@ -6,8 +6,10 @@ select no_plan();
 insert into auth.users (id, email) values
   ('b0000000-0000-4000-8000-00000000000a', 'owner@example.com'),
   ('b0000000-0000-4000-8000-00000000000b', 'admin@example.com'),
-  ('b0000000-0000-4000-8000-00000000000c', 'editor@example.com'),
-  ('b0000000-0000-4000-8000-00000000000d', 'customer@example.com');
+  ('b0000000-0000-4000-8000-00000000000c', 'editor@example.com');
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('b0000000-0000-4000-8000-00000000000d', 'customer@example.com', '{"app":"affiliate"}'),
+  ('b0000000-0000-4000-8000-00000000000e', 'other-app@example.com', '{}');
 insert into private.user_roles (user_id, role) values
   ('b0000000-0000-4000-8000-00000000000a', 'owner'),
   ('b0000000-0000-4000-8000-00000000000b', 'admin'),
@@ -17,13 +19,17 @@ insert into public.articles (id, type, title, slug, status, body_md) values
   ('b1000000-0000-4000-8000-000000000002', 'review', 'Draft review', 'test-draft-review', 'draft', 'draft body');
 
 select ok(exists (select 1 from public.profiles where id = 'b0000000-0000-4000-8000-00000000000d'),
-  'a profile is created for every new user');
+  'a profile is created for a user who signed up on this site');
+select ok(not exists (select 1 from public.profiles where id = 'b0000000-0000-4000-8000-00000000000e'),
+  'users of other apps sharing the project get no profile');
+select ok(exists (select 1 from public.profiles where id = 'b0000000-0000-4000-8000-00000000000c'),
+  'staff get a profile when a role is granted');
 
 -- Customer -------------------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
 select is(public.is_staff(), false, 'customer is not staff');
-select is((select count(*)::int from public.agent_runs), 0, 'customer sees no agent runs');
+select is((select count(*)::int from public.aip_agent_runs), 0, 'customer sees no agent runs');
 select throws_ok($$ select public.admin_overview() $$, '42501', 'staff only', 'customer cannot read the dashboard');
 select throws_ok($$ select public.admin_grant_role('b0000000-0000-4000-8000-00000000000d', 'admin') $$,
   '42501', 'only owners can grant roles', 'customer cannot grant themselves a role');
@@ -40,7 +46,7 @@ select is((select value from public.system_settings where key = 'emergency.stop'
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
 select is(public.can_edit_content(), true, 'editor can edit content');
-select is(public.is_admin(), false, 'editor is not an admin');
+select is(public.aip_is_admin(), false, 'editor is not an admin');
 select lives_ok($$ insert into public.articles (type, title, slug) values ('guide', 'New guide', 'test-new-guide') $$,
   'editor can create a draft article');
 select throws_ok($$ insert into public.articles (type, title, slug, status) values ('guide', 'X', 'test-x', 'published') $$,

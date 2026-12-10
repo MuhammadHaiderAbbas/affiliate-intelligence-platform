@@ -60,7 +60,7 @@ if (user) {
   }
   console.log(`Password updated for ${email}.`);
 } else {
-  const { data, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true });
+  const { data, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { app: "affiliate" } });
   if (error) {
     console.error(`Could not create the account: ${error.message}`);
     process.exit(1);

@@ -27,9 +27,9 @@ alter default privileges in schema billing grant all on tables to service_role;
 alter default privileges in schema billing grant all on sequences to service_role;
 
 -- Tables created in public by this project are granted explicitly (see the RLS
--- migration). Stop new tables from inheriting blanket grants for browser roles.
-alter default privileges in schema public revoke all on tables from anon, authenticated;
-alter default privileges in schema public revoke all on sequences from anon, authenticated;
+-- migration, which first revokes the blanket grants on this project's own
+-- tables). The schema-wide default privileges are deliberately left alone: the
+-- database may be shared with other apps whose tables rely on them.
 
 -- -----------------------------------------------------------------------------
 -- Generic updated_at trigger
@@ -96,7 +96,7 @@ as $$
   select public.has_any_role(array['owner', 'admin', 'editor']);
 $$;
 
-create or replace function public.is_admin()
+create or replace function public.aip_is_admin()
 returns boolean
 language sql
 stable

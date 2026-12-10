@@ -74,7 +74,7 @@ export async function startRun(
   model: string | null = null,
 ): Promise<string> {
   const rows = await sql<{ id: string }[]>`
-    insert into public.agent_runs (agent_id, agent_version, job_id, task, provider, model, input)
+    insert into public.aip_agent_runs (agent_id, agent_version, job_id, task, provider, model, input)
     values (${role.agentId}, ${role.version}, ${jobId}, ${task}, ${provider}, ${model}, ${sql.json(input as never)})
     returning id`;
   return rows[0]!.id;
@@ -86,7 +86,7 @@ export async function finishRun(
   result: { ok: boolean; output?: unknown; error?: string; tokensIn?: number; tokensOut?: number },
 ): Promise<void> {
   await sql`
-    update public.agent_runs
+    update public.aip_agent_runs
        set status = ${result.ok ? "succeeded" : "failed"},
            output = ${result.output === undefined ? null : sql.json(result.output as never)},
            error = ${result.error ?? null},
@@ -103,7 +103,7 @@ export async function logTask(sql: Sql, runId: string, kind: string, detail: Rec
 
 export async function checkAiBudget(sql: Sql): Promise<void> {
   const rows = await sql<{ used: number; limit: number }[]>`
-    select (select count(*)::int from public.agent_runs
+    select (select count(*)::int from public.aip_agent_runs
              where provider is not null and provider <> 'mock' and started_at >= date_trunc('day', now())) as used,
            coalesce((select (value #>> '{}')::int from public.system_settings where key = 'ai.daily_call_limit'), 150) as limit`;
   const { used, limit } = rows[0]!;

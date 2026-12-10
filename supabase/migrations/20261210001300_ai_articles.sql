@@ -51,6 +51,7 @@ create unique index article_generation_runs_slot_idx
   on public.article_generation_runs (slot_date, slot) where slot <> 'manual';
 create index article_generation_runs_started_idx on public.article_generation_runs (started_at desc);
 
+revoke all on public.article_generation_runs from anon, authenticated;
 alter table public.article_generation_runs enable row level security;
 grant select on public.article_generation_runs to authenticated;
 create policy "staff read" on public.article_generation_runs

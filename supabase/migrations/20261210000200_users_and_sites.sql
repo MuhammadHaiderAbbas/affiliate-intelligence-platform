@@ -67,6 +67,12 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- The Supabase project may be shared with other apps, so only accounts that
+  -- signed up on this site (user metadata app = 'affiliate') get a profile.
+  -- Staff get one when a role is granted (see private.ensure_profile below).
+  if coalesce(new.raw_user_meta_data ->> 'app', '') <> 'affiliate' then
+    return new;
+  end if;
   insert into public.profiles (id, display_name)
   values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', split_part(new.email, '@', 1)))
   on conflict (id) do nothing;
@@ -77,6 +83,27 @@ $$;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function private.handle_new_user();
+
+-- Anyone given a staff role gets a profile too, whatever app they signed up on.
+create or replace function private.ensure_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, display_name)
+  select u.id, coalesce(u.raw_user_meta_data ->> 'display_name', split_part(u.email, '@', 1))
+  from auth.users u
+  where u.id = new.user_id
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+create trigger ensure_profile_on_role
+after insert on private.user_roles
+for each row execute function private.ensure_profile();
 
 create table public.user_preferences (
   user_id uuid primary key references auth.users (id) on delete cascade,

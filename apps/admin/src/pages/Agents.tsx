@@ -17,7 +17,7 @@ export function Agents() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = agents.data?.find((a) => a.id === selectedId) ?? null;
   const runs = useLoad(`runs:${selectedId ?? "all"}`, () => {
-    let query = supabase.from("agent_runs")
+    let query = supabase.from("aip_agent_runs")
       .select("id, task, status, provider, model, tokens_in, tokens_out, error, started_at, agent_version, agents(key)")
       .order("started_at", { ascending: false }).limit(50);
     if (selectedId) query = query.eq("agent_id", selectedId);

@@ -24,7 +24,7 @@ Migrations in `supabase/migrations` run in order:
 
 | File | Contents |
 | --- | --- |
-| `0100_foundation` | Extensions, schemas, roles enum, role helpers (`is_staff`, `is_admin`...) |
+| `0100_foundation` | Extensions, schemas, roles enum, role helpers (`is_staff`, `aip_is_admin`...) |
 | `0200_users_and_sites` | Audit log (append-only), profiles, role management, sites and settings |
 | `0300_catalogue` | Categories, products, merchants, networks, programmes, offers, price history |
 | `0400_discovery_research_intelligence` | Discovery jobs, search results, evidence, research reports, scores, demand signals |

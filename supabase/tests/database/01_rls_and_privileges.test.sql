@@ -21,11 +21,11 @@ select ok(not has_schema_privilege('authenticated', 'private', 'usage'), 'authen
 select ok(not has_schema_privilege('anon', 'billing', 'usage'), 'anon cannot use the billing schema');
 select ok(not has_schema_privilege('authenticated', 'billing', 'usage'), 'authenticated cannot use the billing schema');
 
-select ok(not has_table_privilege('anon', 'public.agent_runs', 'select'), 'anon cannot read agent runs');
+select ok(not has_table_privilege('anon', 'public.aip_agent_runs', 'select'), 'anon cannot read agent runs');
 select ok(not has_table_privilege('anon', 'public.evidence', 'select'), 'anon cannot read evidence');
 select ok(not has_table_privilege('anon', 'public.system_settings', 'select'), 'anon cannot read system settings');
 select ok(not has_table_privilege('anon', 'public.products', 'insert'), 'anon cannot insert products');
-select ok(not has_table_privilege('authenticated', 'public.agent_runs', 'insert'), 'nobody writes agent runs from a browser');
+select ok(not has_table_privilege('authenticated', 'public.aip_agent_runs', 'insert'), 'nobody writes agent runs from a browser');
 select ok(not has_table_privilege('authenticated', 'public.article_checks', 'insert'), 'nobody writes quality checks from a browser');
 select ok(not has_table_privilege('authenticated', 'public.publication_events', 'insert'), 'nobody writes publication events from a browser');
 
@@ -33,7 +33,7 @@ select ok(not has_table_privilege('authenticated', 'public.publication_events', 
 select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
-  array['has_any_role', 'is_staff', 'can_edit_content', 'is_admin', 'is_owner', 'list_paid_reports'],
+  array['has_any_role', 'is_staff', 'can_edit_content', 'aip_is_admin', 'is_owner', 'list_paid_reports'],
   'anon can execute only the RLS helpers and the paid report list'
 );
 

@@ -48,7 +48,7 @@ const open = config.registrationEnabled && supabaseConfigured;
     const { error } = await sb.auth.signUp({
       email: String(data.get("email")),
       password,
-      options: { emailRedirectTo: `${location.origin}/account/` },
+      options: { emailRedirectTo: `${location.origin}/account/`, data: { app: "affiliate" } },
     });
     if (error) setMessage(message, error.message, "error");
     else {
