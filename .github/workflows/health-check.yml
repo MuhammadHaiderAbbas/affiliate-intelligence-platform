@@ -1,0 +1,36 @@
+name: Health check
+
+# Checks the live sites and the Supabase API every 12 hours. The API request
+# also counts as project activity, which keeps a free Supabase project from
+# being paused for inactivity. Skipped until PUBLIC_SITE_URL is set.
+
+on:
+  schedule:
+    - cron: "41 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: vars.PUBLIC_SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+      ADMIN_SITE_URL: ${{ vars.ADMIN_SITE_URL }}
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Public site
+        run: curl --fail --silent --show-error --max-time 20 -o /dev/null "$PUBLIC_SITE_URL/"
+      - name: Dashboard
+        if: env.ADMIN_SITE_URL != ''
+        run: curl --fail --silent --show-error --max-time 20 -o /dev/null "$ADMIN_SITE_URL/"
+      - name: Supabase API
+        if: env.PUBLIC_SUPABASE_URL != ''
+        run: |
+          curl --fail --silent --show-error --max-time 20 -o /dev/null \
+            -H "apikey: $PUBLIC_SUPABASE_ANON_KEY" \
+            "$PUBLIC_SUPABASE_URL/rest/v1/categories?select=id&limit=1"
