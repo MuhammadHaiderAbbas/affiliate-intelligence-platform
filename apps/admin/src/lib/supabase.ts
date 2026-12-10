@@ -5,6 +5,10 @@ const key = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 export const configured = Boolean(url && key);
 export const publicSiteUrl = (import.meta.env.PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
+/** The one sign-in page for every admin in this Supabase project (hosted with the portfolio). */
+export const adminHubUrl = import.meta.env.PUBLIC_ADMIN_HUB_URL ?? "https://personalportfolio.website/hub/";
+/** This site's key in the hub's site list (public.hub_sites). */
+export const adminHubSiteKey = "affiliate";
 
 // The dashboard only ever uses the public anon key: everything it can do is
 // decided by row level security and the security-definer admin_* functions.

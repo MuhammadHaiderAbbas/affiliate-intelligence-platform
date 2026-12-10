@@ -7,6 +7,8 @@ export type Role = "owner" | "admin" | "editor" | "viewer";
 
 interface AuthState {
   session: Session | null | undefined;
+  /** Set when a sign-in handed over from the admin hub did not work. */
+  hubError: string | null;
   roles: Role[];
   rolesLoading: boolean;
   isOwner: boolean;
@@ -19,9 +21,24 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [hubError, setHubError] = useState<string | null>(null);
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    let handingOff = window.location.hash.includes("hub_code=");
+    void (async () => {
+      // Arriving from the admin hub: swap its one-time code for this site's own session.
+      const code = new URLSearchParams(window.location.hash.slice(1)).get("hub_code");
+      if (code) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        const { error } = await supabase.auth.verifyOtp({ token_hash: code, type: "magiclink" });
+        if (error) setHubError("That sign-in link has expired. Please sign in again.");
+      }
+      handingOff = false;
+      const { data } = await supabase.auth.getSession();
+      setSession(data.session);
+    })();
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (!handingOff) setSession(next);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -32,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value: AuthState = {
     session,
+    hubError,
     roles: list,
     rolesLoading: roles.loading,
     isOwner: has("owner"),
