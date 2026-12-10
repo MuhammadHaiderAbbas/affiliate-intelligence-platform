@@ -1,4 +1,4 @@
-export type ArticleType = "review" | "comparison" | "guide" | "alternatives" | "deal";
+export type ArticleType = "review" | "comparison" | "guide" | "alternatives" | "deal" | "insight";
 
 export interface Section {
   type: ArticleType;
@@ -13,6 +13,7 @@ export const SECTIONS: Section[] = [
   { type: "guide", path: "guides", label: "Guides", description: "How to choose, with the criteria we use ourselves." },
   { type: "alternatives", path: "alternatives", label: "Alternatives", description: "Verified alternatives to popular products." },
   { type: "deal", path: "deals", label: "Deals", description: "Current offers from retailers we work with." },
+  { type: "insight", path: "articles", label: "Articles", description: "Practical ideas, explainers and tips to get more from what you buy." },
 ];
 
 export const sectionForType = (type: string): Section => SECTIONS.find((s) => s.type === type) ?? SECTIONS[0]!;

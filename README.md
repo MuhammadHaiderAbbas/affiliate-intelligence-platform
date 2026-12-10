@@ -11,6 +11,7 @@ code decides what is good enough to publish. Everything runs on free tiers.
 | `supabase/migrations` | Postgres schema, row level security, job queue, scheduling | Supabase Free |
 | `supabase/functions` | Edge Functions: job worker, agents, Stripe, click tracking | Supabase Free |
 | `packages/shared` | Plans, formatting, routes and safe Markdown shared by both apps | – |
+| `packages/article-engine` | AI articles: Claude writes, reviews and publishes 2 a day ([docs](docs/AI_ARTICLES.md)) | GitHub Actions |
 | `.github/workflows` | CI, deploys, health check | GitHub Actions |
 
 Billing uses **Stripe test mode**. AI and search default to **offline mock

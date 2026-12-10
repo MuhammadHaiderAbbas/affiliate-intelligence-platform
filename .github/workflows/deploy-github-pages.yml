@@ -43,7 +43,6 @@ jobs:
       PUBLIC_BILLING_ENABLED: ${{ vars.PUBLIC_BILLING_ENABLED }}
       PUBLIC_REGISTRATION_ENABLED: ${{ vars.PUBLIC_REGISTRATION_ENABLED }}
       PAGES_ORIGIN: https://${{ github.repository_owner }}.github.io
-      PAGES_BASE: /${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,6 +53,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # github.event.repository is missing on scheduled and called runs, so the
+      # path comes from GITHUB_REPOSITORY ("owner/repo").
+      - name: Work out the Pages path
+        run: echo "PAGES_BASE=/${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
       - name: Build public site
         run: PUBLIC_SITE_URL="${PAGES_ORIGIN,,}" pnpm build:public
       - name: Rewrite links for the repository path

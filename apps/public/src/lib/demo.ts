@@ -106,6 +106,38 @@ We only repeat claims that independent sources confirm.`,
         products: [{ productId: "p-chair", position: 1, verdict: null }, { productId: "p-desk", position: 2, verdict: null }],
         sources: [],
       },
+      {
+        id: "a-3", type: "insight", title: "Five small changes for a more comfortable home office", slug: "five-small-changes-for-a-more-comfortable-home-office",
+        excerpt: "Simple tweaks to your desk set-up that make long working days easier.",
+        bodyMd: `This is demo content, shaped like the articles the AI writer publishes.
+
+## Set your chair height first
+
+Feet flat, knees level with your hips: everything else follows from the chair.
+
+[[product:acme-ergochair-pro]]
+
+## Bring the screen to eye level
+
+See [how we choose home office gear](/guides/how-we-choose-home-office-gear/) for the measurements we use.
+
+## The bottom line
+
+Small adjustments add up over a working week.`,
+        seoTitle: "Five changes for a comfortable home office",
+        seoDescription: "Five simple changes to your chair, screen and desk that make a home office more comfortable for long working days.",
+        authorLabel: "Editorial team", publishedAt: now, updatedAt: now,
+        products: [{ productId: "p-chair", position: 1, verdict: null }],
+        sources: [],
+        origin: "ai",
+        tags: ["home office", "comfort", "desk set-up"],
+        faq: [
+          { question: "How high should my desk be?", answer: "High enough that your elbows rest at about 90 degrees while typing." },
+          { question: "Do I need a standing desk?", answer: "Not necessarily. Changing position regularly matters more than the desk type." },
+          { question: "Where should my screen sit?", answer: "About an arm's length away, with the top of the screen near eye level." },
+        ],
+        readingMinutes: 2,
+      },
     ],
     disclosures: [
       {
