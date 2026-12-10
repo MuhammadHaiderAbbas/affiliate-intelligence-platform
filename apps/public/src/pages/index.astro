@@ -1,0 +1,73 @@
+---
+import Base from "../layouts/Base.astro";
+import ArticleCard from "../components/ArticleCard.astro";
+import { categoryPath, SECTIONS } from "@aip/shared";
+import { getContent } from "../lib/content";
+
+const content = await getContent();
+const latest = content.articles.slice(0, 6);
+const steps = [
+  { title: "Discover", text: "Products are found from search demand in each category." },
+  { title: "Research", text: "Independent sources are collected for every product." },
+  { title: "Verify", text: "Only claims backed by evidence survive; the rest are flagged." },
+  { title: "Score", text: "Demand, commission, evidence and competition are weighed by a fixed formula." },
+  { title: "Write and check", text: "Drafts use verified claims only, then pass automated quality rules." },
+  { title: "Publish and monitor", text: "Pages are published by a rule-based controller and links are re-checked." },
+];
+---
+<Base title={content.site.brandName} description={content.site.tagline ?? undefined}>
+  <section class="bg-gradient-to-b from-brand-50 to-white">
+    <div class="container-page py-16 sm:py-20">
+      <h1 class="max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+        Product research you can check for yourself.
+      </h1>
+      <p class="mt-5 max-w-2xl text-lg text-slate-600">
+        Every review cites its sources. Claims that independent evidence does not support are left out or flagged, and we
+        tell you how each page was produced.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/reviews/" class="btn-primary">Read the reviews</a>
+        <a href="/methodology/" class="btn-secondary">How we research</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-page py-12" aria-labelledby="latest">
+    <div class="flex items-end justify-between gap-4">
+      <h2 id="latest" class="text-2xl font-bold text-slate-900">Latest research</h2>
+      <a href="/search/" class="text-sm font-medium text-brand-700 hover:underline">Search everything</a>
+    </div>
+    {latest.length === 0 ? (
+      <p class="mt-6 text-slate-600">Nothing is published yet. New research appears here as soon as it passes our checks.</p>
+    ) : (
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{latest.map((a) => <ArticleCard article={a} />)}</div>
+    )}
+  </section>
+
+  {content.categories.length > 0 && (
+    <section class="container-page py-8" aria-labelledby="categories">
+      <h2 id="categories" class="text-2xl font-bold text-slate-900">Categories</h2>
+      <ul class="mt-6 flex flex-wrap gap-3">
+        {content.categories.map((c) => (
+          <li><a href={categoryPath(c.slug)} class="btn-secondary">{c.name}</a></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="container-page py-12" aria-labelledby="how">
+    <h2 id="how" class="text-2xl font-bold text-slate-900">How a page gets published</h2>
+    <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {steps.map((s, i) => (
+        <li class="card">
+          <p class="text-sm font-semibold text-brand-700">Step {i + 1}</p>
+          <p class="mt-1 font-semibold text-slate-900">{s.title}</p>
+          <p class="mt-1 text-sm text-slate-600">{s.text}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="mt-6 text-sm text-slate-600">
+      Browse by format: {SECTIONS.map((s, i) => <>{i > 0 && " · "}<a href={`/${s.path}/`} class="text-brand-700 hover:underline">{s.label}</a></>)}
+    </p>
+  </section>
+</Base>

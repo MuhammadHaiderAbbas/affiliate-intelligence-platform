@@ -1,0 +1,59 @@
+---
+import Base from "../layouts/Base.astro";
+import { config, supabaseConfigured } from "../lib/config";
+const open = config.registrationEnabled && supabaseConfigured;
+---
+<Base title="Create an account" noindex>
+  <div class="container-page max-w-md py-16">
+    <h1 class="text-3xl font-bold text-slate-900">Create an account</h1>
+    {!open ? (
+      <p class="notice mt-6 border-slate-200 bg-slate-50 text-slate-700">
+        Registration is not open yet. Everything published on the site is free to read without an account.
+      </p>
+    ) : (
+      <>
+        <div id="register-message" class="mt-6 hidden" role="alert" aria-live="assertive"></div>
+        <form id="register-form" class="mt-6 space-y-4">
+          <div>
+            <label for="email" class="label">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required class="input" />
+          </div>
+          <div>
+            <label for="password" class="label">Password</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="12" class="input" aria-describedby="password-hint" />
+            <p id="password-hint" class="mt-1 text-xs text-slate-500">At least 12 characters, with upper and lower case letters and a number.</p>
+          </div>
+          <button type="submit" class="btn-primary w-full">Create account</button>
+        </form>
+        <p class="mt-6 text-sm text-slate-600">Already registered? <a href="/login/" class="text-brand-700 underline">Log in</a>.</p>
+      </>
+    )}
+  </div>
+</Base>
+
+<script>
+  import { setMessage, supabase } from "../lib/browser";
+
+  const sb = supabase();
+  const form = document.querySelector<HTMLFormElement>("#register-form");
+  const message = document.querySelector("#register-message");
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!sb) return;
+    const data = new FormData(form);
+    const password = String(data.get("password"));
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+      return setMessage(message, "Use upper and lower case letters and at least one number.", "error");
+    }
+    const { error } = await sb.auth.signUp({
+      email: String(data.get("email")),
+      password,
+      options: { emailRedirectTo: `${location.origin}/account/` },
+    });
+    if (error) setMessage(message, error.message, "error");
+    else {
+      form.reset();
+      setMessage(message, "Check your inbox to confirm your email address.", "success");
+    }
+  });
+</script>

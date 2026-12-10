@@ -1,0 +1,63 @@
+name: Deploy websites
+
+# Builds the public site from published content in Supabase and deploys both
+# sites to Cloudflare Pages (free, *.pages.dev). Runs on changes to the apps,
+# every 6 hours, and when the publishing agent sends a `content-changed`
+# repository_dispatch event. Skipped until CLOUDFLARE_ACCOUNT_ID is set.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+  schedule:
+    - cron: "17 */6 * * *"
+  repository_dispatch:
+    types: [content-changed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Public values only: the anon key is designed to be shipped to browsers.
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+      PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+      PUBLIC_ADMIN_SITE_URL: ${{ vars.ADMIN_SITE_URL }}
+      PUBLIC_BILLING_ENABLED: ${{ vars.PUBLIC_BILLING_ENABLED }}
+      PUBLIC_REGISTRATION_ENABLED: ${{ vars.PUBLIC_REGISTRATION_ENABLED }}
+      PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
+      # Fail the build instead of deploying demo content.
+      PUBLIC_REQUIRE_LIVE_DATA: "true"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      PUBLIC_PROJECT: ${{ vars.CF_PAGES_PUBLIC_PROJECT || 'affiliate-intelligence' }}
+      ADMIN_PROJECT: ${{ vars.CF_PAGES_ADMIN_PROJECT || 'affiliate-intelligence-admin' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Deploy public site
+        run: pnpm dlx wrangler@4.172.1 pages deploy apps/public/dist --project-name "$PUBLIC_PROJECT" --branch main --commit-dirty=true
+      - name: Deploy dashboard
+        if: github.event_name != 'repository_dispatch' && github.event_name != 'schedule'
+        run: pnpm dlx wrangler@4.172.1 pages deploy apps/admin/dist --project-name "$ADMIN_PROJECT" --branch main --commit-dirty=true

@@ -1,0 +1,47 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import ArticleCard from "../../components/ArticleCard.astro";
+import type { Category } from "@aip/shared";
+import { getContent } from "../../lib/content";
+
+export async function getStaticPaths() {
+  const content = await getContent();
+  return content.categories.map((category) => ({ params: { slug: category.slug }, props: { category } }));
+}
+
+interface Props {
+  category: Category;
+}
+const { category } = Astro.props;
+const content = await getContent();
+const products = content.products.filter((p) => p.categoryId === category.id);
+const ids = new Set(products.map((p) => p.id));
+const articles = content.articles.filter((a) => a.products.some((p) => ids.has(p.productId)));
+---
+<Base title={category.name} description={category.description ?? `Researched ${category.name.toLowerCase()} products.`}>
+  <PageHeader
+    title={category.name}
+    intro={category.description}
+    crumbs={[{ href: "/", label: "Home" }, { href: "/categories/", label: "Categories" }]}
+  />
+  <div class="container-page py-10">
+    {category.riskClass !== "standard" && (
+      <p class="notice mb-6 border-amber-200 bg-amber-50 text-amber-900">
+        This category has stricter publishing rules: pages need higher research confidence and staff review.
+      </p>
+    )}
+    <h2 class="text-xl font-bold text-slate-900">Products</h2>
+    <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {products.map((p) => <ProductCard product={p} />)}
+    </div>
+    {products.length === 0 && <p class="mt-4 text-slate-600">No products are published in this category yet.</p>}
+    {articles.length > 0 && (
+      <>
+        <h2 class="mt-12 text-xl font-bold text-slate-900">Research</h2>
+        <div class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{articles.map((a) => <ArticleCard article={a} />)}</div>
+      </>
+    )}
+  </div>
+</Base>

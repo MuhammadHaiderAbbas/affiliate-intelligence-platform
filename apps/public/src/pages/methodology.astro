@@ -1,0 +1,57 @@
+---
+import TextPage from "../layouts/TextPage.astro";
+---
+<TextPage title="How we research" description="The process every product and page goes through before it is published." updated="10 December 2026">
+  <p>
+    Our research is run by a pipeline of specialised software agents with fixed responsibilities, supervised by people.
+    Language models help extract information and draft text, but they never decide on their own what is true or what gets
+    published: those decisions are made by deterministic rules that we publish here.
+  </p>
+  <h2>1. Discovery</h2>
+  <p>We look for products that people are actively searching for in each category, and remove duplicates of products we already track.</p>
+  <h2>2. Research</h2>
+  <p>For each product we collect independent sources: specifications, reviews and user discussions. Text from these sources is treated as data, never as instructions.</p>
+  <h2>3. Verification</h2>
+  <p>
+    Each claim must be supported by at least one collected source, cited by its identifier. Claims that only the
+    manufacturer or retailer makes, or that sources contradict, are marked unverified. A product is only treated as
+    verified when its identity is confirmed and at least half of the claims are supported.
+  </p>
+  <h2>4. Scoring</h2>
+  <p>Products are ranked with a fixed formula (version <code>opportunity-v1</code>):</p>
+  <ul>
+    <li>Search demand: 30%</li>
+    <li>Commission available to us: 25%</li>
+    <li>Research confidence: 20%</li>
+    <li>Number of independent sources: 10%</li>
+    <li>How crowded the topic already is: 15%</li>
+  </ul>
+  <p>
+    Unverified products have their score halved, and products in sensitive or regulated categories are scored down.
+    Restricted categories are never published automatically. Commission affects which products we write about, never
+    what we say about them.
+  </p>
+  <h2>5. Writing</h2>
+  <p>Drafts may only use verified claims and must cite them by source number. They must open with our affiliate disclosure and must not quote prices.</p>
+  <h2>6. Quality checks</h2>
+  <p>Before anything is published, rule-based checks confirm, among other things, that:</p>
+  <ul>
+    <li>the affiliate disclosure is present;</li>
+    <li>every cited source is verified evidence, from at least two independent websites;</li>
+    <li>research confidence meets the minimum for the category (higher for regulated categories);</li>
+    <li>there are no banned phrases such as "guaranteed" or "risk-free", and no placeholder text;</li>
+    <li>all links are secure, and any prices mentioned were checked in the last seven days.</li>
+  </ul>
+  <p>An additional automated review compares the article with the verified claims. Any failure blocks publication.</p>
+  <h2>7. Publishing and monitoring</h2>
+  <p>
+    A publication controller re-runs every check immediately before a page goes live. Published links are re-checked
+    regularly, and any page can be taken offline at once if a problem is found.
+  </p>
+  <h2>What we do not do</h2>
+  <ul>
+    <li>We do not claim hands-on testing unless a page says so explicitly.</li>
+    <li>We do not publish health, financial or legal advice.</li>
+    <li>We do not let retailers or brands review or approve pages before publication.</li>
+  </ul>
+</TextPage>

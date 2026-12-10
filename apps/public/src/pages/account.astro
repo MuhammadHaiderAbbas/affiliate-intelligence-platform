@@ -1,0 +1,168 @@
+---
+import Base from "../layouts/Base.astro";
+import { config } from "../lib/config";
+---
+<Base title="Your account" noindex>
+  <div class="container-page max-w-4xl py-12" data-admin-url={config.adminSiteUrl}>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h1 class="text-3xl font-bold text-slate-900">Your account</h1>
+      <button id="sign-out" type="button" class="btn-secondary">Sign out</button>
+    </div>
+    <p id="account-email" class="mt-2 text-slate-600"></p>
+    <div id="account-message" class="mt-6 hidden" role="status" aria-live="polite"></div>
+
+    <section class="card mt-8" aria-labelledby="plan-title">
+      <h2 id="plan-title" class="text-lg font-semibold text-slate-900">Your plan</h2>
+      <p id="plan-summary" class="mt-2 text-slate-700">Loading…</p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <a href="/billing/" class="btn-secondary">Billing</a>
+        <a href="/pricing/" class="btn-secondary">Compare plans</a>
+        <a id="admin-link" href="#" class="btn-secondary hidden">Open the admin dashboard</a>
+      </div>
+    </section>
+
+    <section id="opportunities" class="mt-8 hidden" aria-labelledby="opp-title">
+      <h2 id="opp-title" class="text-xl font-bold text-slate-900">Opportunity rankings</h2>
+      <p class="mt-1 text-sm text-slate-600">Published products ranked by our evidence-weighted opportunity score.</p>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 text-xs uppercase text-slate-500">
+            <tr><th class="py-2 pr-4">#</th><th class="py-2 pr-4">Product</th><th class="py-2 pr-4">Category</th><th class="py-2">Score</th></tr>
+          </thead>
+          <tbody id="opp-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="reports" class="mt-8 hidden" aria-labelledby="reports-title">
+      <h2 id="reports-title" class="text-xl font-bold text-slate-900">Your research reports</h2>
+      <ul id="report-list" class="mt-4 space-y-3"></ul>
+      <article id="report-view" class="card mt-6 hidden">
+        <div id="report-body" class="prose prose-slate max-w-none prose-a:text-brand-700"></div>
+      </article>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { formatDate, renderMarkdown, tierLabel } from "@aip/shared";
+  import { setMessage, show, supabase } from "../lib/browser";
+
+  const sb = supabase();
+  const message = document.querySelector("#account-message");
+  const params = new URLSearchParams(location.search);
+
+  interface Entitlement { tier: string; plan_key: string | null; status: string; current_period_end: string | null; cancel_at_period_end: boolean }
+
+  async function entitlement(): Promise<Entitlement | null> {
+    const { data } = await sb!.rpc("my_entitlement");
+    return ((data as Entitlement[] | null) ?? [])[0] ?? null;
+  }
+
+  function describe(e: Entitlement | null): string {
+    if (!e || e.tier === "free") return "Free plan.";
+    const renew = e.current_period_end ? (e.cancel_at_period_end ? `ends ${formatDate(e.current_period_end)}` : `renews ${formatDate(e.current_period_end)}`) : "";
+    return `${tierLabel(e.tier)} plan${e.status === "past_due" ? " (payment overdue: update your card from Billing)" : ""}${renew ? `, ${renew}` : ""}.`;
+  }
+
+  async function main() {
+    if (!sb) return setMessage(message, "Accounts are not available on this preview.", "info");
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return location.replace(`/login/?next=${encodeURIComponent("/account/")}`);
+    document.querySelector("#account-email")!.textContent = `Signed in as ${data.session.user.email ?? "your account"}.`;
+
+    let e = await entitlement();
+    document.querySelector("#plan-summary")!.textContent = describe(e);
+
+    // Access comes from the Stripe webhook, never from this redirect: wait for it.
+    if (params.get("checkout") === "success") {
+      setMessage(message, "Thank you. Stripe is confirming your payment; this page updates automatically.", "success");
+      const before = e?.tier ?? "free";
+      for (let i = 0; i < 20 && (e?.tier ?? "free") === before; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        e = await entitlement();
+      }
+      document.querySelector("#plan-summary")!.textContent = describe(e);
+      history.replaceState(null, "", "/account/");
+    }
+
+    const { data: roles } = await sb.rpc("my_roles");
+    const adminUrl = (document.querySelector("[data-admin-url]") as HTMLElement | null)?.dataset.adminUrl;
+    if (Array.isArray(roles) && roles.length && adminUrl) {
+      const link = document.querySelector<HTMLAnchorElement>("#admin-link")!;
+      link.href = `${adminUrl}/admin`;
+      show(link);
+    }
+
+    if (e && e.tier !== "free") await loadOpportunities();
+    await loadReports();
+  }
+
+  async function loadOpportunities() {
+    const { data, error } = await sb!.rpc("subscriber_opportunities", { p_limit: 100 });
+    if (error || !data) return;
+    const rows = document.querySelector("#opp-rows")!;
+    (data as Array<{ product_name: string; product_slug: string; category_name: string | null; score: number }>).forEach((r, i) => {
+      const tr = document.createElement("tr");
+      tr.className = "border-b border-slate-100";
+      const cells = [String(i + 1), "", r.category_name ?? "–", Number(r.score).toFixed(1)];
+      cells.forEach((text, col) => {
+        const td = document.createElement("td");
+        td.className = "py-2 pr-4";
+        if (col === 1) {
+          const a = document.createElement("a");
+          a.href = `/products/${r.product_slug}/`;
+          a.className = "text-brand-700 hover:underline";
+          a.textContent = r.product_name;
+          td.append(a);
+        } else td.textContent = text;
+        tr.append(td);
+      });
+      rows.append(tr);
+    });
+    show(document.querySelector("#opportunities"));
+  }
+
+  async function loadReports() {
+    const [{ data: purchases }, { data: catalogue }, e] = await Promise.all([
+      sb!.rpc("my_report_purchases"),
+      sb!.rpc("list_paid_reports"),
+      entitlement(),
+    ]);
+    const all = (catalogue as Array<{ id: string; title: string | null; product_name: string }> | null) ?? [];
+    const owned = new Set(((purchases as Array<{ research_report_id: string }> | null) ?? []).map((p) => p.research_report_id));
+    const visible = e?.tier === "business" ? all : all.filter((r) => owned.has(r.id));
+    if (!visible.length) return;
+    const list = document.querySelector("#report-list")!;
+    for (const r of visible) {
+      const li = document.createElement("li");
+      li.className = "flex items-center justify-between gap-3 rounded-md border border-slate-200 p-3";
+      const span = document.createElement("span");
+      span.textContent = r.title ?? `${r.product_name} research report`;
+      const button = document.createElement("button");
+      button.className = "btn-secondary py-1.5";
+      button.textContent = "Read";
+      button.addEventListener("click", () => void openReport(r.id));
+      li.append(span, button);
+      list.append(li);
+    }
+    show(document.querySelector("#reports"));
+  }
+
+  async function openReport(id: string) {
+    const { data, error } = await sb!.rpc("get_report", { p_report_id: id });
+    const report = (data as Array<{ body_md: string | null }> | null)?.[0];
+    if (error || !report) return setMessage(message, "This report could not be opened.", "error");
+    // renderMarkdown escapes any raw HTML in the report.
+    document.querySelector("#report-body")!.innerHTML = renderMarkdown(report.body_md ?? "");
+    show(document.querySelector("#report-view"));
+    document.querySelector("#report-view")?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  document.querySelector("#sign-out")?.addEventListener("click", async () => {
+    await sb?.auth.signOut();
+    location.replace("/");
+  });
+
+  void main();
+</script>

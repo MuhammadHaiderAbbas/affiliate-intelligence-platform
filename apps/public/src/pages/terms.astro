@@ -1,0 +1,26 @@
+---
+import TextPage from "../layouts/TextPage.astro";
+import { getContent } from "../lib/content";
+const { site } = await getContent();
+---
+<TextPage title="Terms of use" description={`The terms that apply when you use ${site.brandName}.`} updated="10 December 2026">
+  <h2>Information, not advice</h2>
+  <p>
+    Our content is general product information based on sources available when the page was last updated. It is not
+    professional advice. Specifications, prices and availability change: check them with the retailer before you buy.
+  </p>
+  <h2>Purchases from retailers</h2>
+  <p>We do not sell the products we review. Any purchase you make through a retailer link is a contract between you and that retailer.</p>
+  <h2>Subscriptions and reports</h2>
+  <ul>
+    <li>Subscriptions renew automatically each month or year until cancelled. You can cancel at any time from the billing page; access continues until the end of the paid period.</li>
+    <li>Paid research reports are licensed for your own use and may not be redistributed.</li>
+    <li>Your statutory rights as a consumer, including any right to cancel under the Consumer Contracts Regulations, are not affected. If you ask for immediate access to digital content you may lose the 14-day cancellation right; we will ask you to confirm this at checkout where it applies.</li>
+  </ul>
+  <h2>Acceptable use</h2>
+  <p>Do not attempt to disrupt the service, access accounts or data that are not yours, or copy content in bulk.</p>
+  <h2>Liability</h2>
+  <p>Nothing in these terms limits liability that cannot be limited by law. Otherwise, we are not liable for losses arising from reliance on general information or from purchases made from third parties.</p>
+  <h2>Law</h2>
+  <p>These terms are governed by the laws of England and Wales.</p>
+</TextPage>

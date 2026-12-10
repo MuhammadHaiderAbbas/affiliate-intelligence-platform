@@ -1,0 +1,56 @@
+---
+import Base from "../layouts/Base.astro";
+import { config } from "../lib/config";
+---
+<Base title="Billing" noindex>
+  <div class="container-page max-w-2xl py-12">
+    <h1 class="text-3xl font-bold text-slate-900">Billing</h1>
+    <div id="billing-message" class="mt-6 hidden" role="status" aria-live="polite"></div>
+    <section class="card mt-6">
+      <h2 class="text-lg font-semibold text-slate-900">Subscription</h2>
+      <dl class="mt-3 grid grid-cols-3 gap-y-2 text-sm">
+        <dt class="text-slate-500">Plan</dt><dd id="b-plan" class="col-span-2">…</dd>
+        <dt class="text-slate-500">Status</dt><dd id="b-status" class="col-span-2">…</dd>
+        <dt class="text-slate-500">Period ends</dt><dd id="b-period" class="col-span-2">…</dd>
+      </dl>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <button id="portal" type="button" class="btn-primary" disabled={!config.billingEnabled}>Manage billing, invoices and cancellation</button>
+        <a href="/pricing/" class="btn-secondary">Change plan</a>
+      </div>
+      <p class="mt-4 text-xs text-slate-500">Payments, cards and invoices are handled securely by Stripe. We never see your card details.</p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { formatDate, tierLabel } from "@aip/shared";
+  import { callFunction, setMessage, supabase } from "../lib/browser";
+
+  const sb = supabase();
+  const message = document.querySelector("#billing-message");
+
+  async function main() {
+    if (!sb) return setMessage(message, "Billing is not available on this preview.", "info");
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return location.replace(`/login/?next=${encodeURIComponent("/billing/")}`);
+    const { data: rows } = await sb.rpc("my_entitlement");
+    const e = (rows as Array<{ tier: string; status: string; current_period_end: string | null; cancel_at_period_end: boolean }> | null)?.[0];
+    document.querySelector("#b-plan")!.textContent = tierLabel(e?.tier);
+    document.querySelector("#b-status")!.textContent = !e || e.status === "none" ? "No subscription" : e.cancel_at_period_end ? `${e.status} (cancels at period end)` : e.status;
+    document.querySelector("#b-period")!.textContent = formatDate(e?.current_period_end);
+  }
+
+  document.querySelector<HTMLButtonElement>("#portal")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    try {
+      const { url } = await callFunction<{ url: string }>("stripe-portal");
+      location.href = url;
+    } catch (error) {
+      setMessage(message, (error as Error).message, "error");
+      button.disabled = false;
+    }
+  });
+
+  void main();
+</script>

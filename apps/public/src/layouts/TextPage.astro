@@ -1,0 +1,19 @@
+---
+import Base from "./Base.astro";
+import PageHeader from "../components/PageHeader.astro";
+interface Props {
+  title: string;
+  description: string;
+  updated?: string;
+}
+const { title, description, updated } = Astro.props;
+---
+<Base title={title} description={description}>
+  <PageHeader title={title} intro={description} crumbs={[{ href: "/", label: "Home" }]} />
+  <div class="container-page max-w-3xl py-10">
+    <div class="prose prose-slate max-w-none prose-a:text-brand-700">
+      <slot />
+    </div>
+    {updated && <p class="mt-10 text-sm text-slate-500">Last updated {updated}.</p>}
+  </div>
+</Base>

@@ -1,0 +1,70 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import OfferTable from "../../components/OfferTable.astro";
+import ArticleCard from "../../components/ArticleCard.astro";
+import { categoryPath, formatDate, productFullName, type Product } from "@aip/shared";
+import { getContent, indexContent } from "../../lib/content";
+
+export async function getStaticPaths() {
+  const content = await getContent();
+  return content.products.map((product) => ({ params: { slug: product.slug }, props: { product } }));
+}
+
+interface Props {
+  product: Product;
+}
+const { product } = Astro.props;
+const content = await getContent();
+const { categoryById, articlesForProduct } = indexContent(content);
+const category = product.categoryId ? categoryById.get(product.categoryId) : undefined;
+const articles = articlesForProduct(product.id);
+const name = productFullName(product);
+const verdict = articles.flatMap((a) => a.products.filter((p) => p.productId === product.id && p.verdict)).map((p) => p.verdict)[0];
+const priced = product.offers.filter((o) => o.price != null);
+const jsonLd = priced.length
+  ? {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name,
+      ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+      ...(product.summary ? { description: product.summary } : {}),
+      offers: {
+        "@type": "AggregateOffer",
+        priceCurrency: "GBP",
+        lowPrice: Math.min(...priced.map((o) => o.price!)),
+        highPrice: Math.max(...priced.map((o) => o.price!)),
+        offerCount: priced.length,
+      },
+    }
+  : undefined;
+const crumbs = [{ href: "/", label: "Home" }, { href: "/products/", label: "Products" }];
+if (category) crumbs.push({ href: categoryPath(category.slug), label: category.name });
+---
+<Base title={name} description={product.summary ?? `What independent sources confirm about the ${name}.`} jsonLd={jsonLd}>
+  <PageHeader title={name} intro={product.summary} crumbs={crumbs}>
+    <p class="mt-3 text-sm text-slate-500">
+      {product.lastVerifiedAt ? `Evidence last verified ${formatDate(product.lastVerifiedAt)}.` : "Verification pending."}
+    </p>
+  </PageHeader>
+  <div class="container-page grid gap-10 py-10 lg:grid-cols-3">
+    <div class="space-y-8 lg:col-span-2">
+      {verdict && (
+        <section class="card border-brand-100 bg-brand-50">
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-brand-800">Our verdict</h2>
+          <p class="mt-1 text-lg text-slate-900">{verdict}</p>
+        </section>
+      )}
+      {product.description && <p class="text-slate-700">{product.description}</p>}
+      <section>
+        <h2 class="text-xl font-bold text-slate-900">Where to buy</h2>
+        <div class="mt-4"><OfferTable offers={product.offers} productName={name} /></div>
+      </section>
+    </div>
+    <aside class="space-y-4">
+      <h2 class="text-lg font-semibold text-slate-900">Research on this product</h2>
+      {articles.map((a) => <ArticleCard article={a} />)}
+      {articles.length === 0 && <p class="text-sm text-slate-600">No published articles yet.</p>}
+    </aside>
+  </div>
+</Base>

@@ -1,0 +1,51 @@
+---
+import { daysSince, formatDate, formatGbp, goPath, type Offer } from "@aip/shared";
+interface Props {
+  offers: Offer[];
+  productName: string;
+}
+const { offers, productName } = Astro.props;
+const availability: Record<string, string> = {
+  in_stock: "In stock",
+  out_of_stock: "Out of stock",
+  preorder: "Pre-order",
+  unknown: "Check retailer",
+};
+---
+{offers.length === 0 ? (
+  <p class="text-sm text-slate-500">We have no current offers for this product.</p>
+) : (
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <caption class="sr-only">Where to buy {productName}</caption>
+      <thead class="border-b border-slate-200 text-xs uppercase text-slate-500">
+        <tr><th class="py-2 pr-4">Retailer</th><th class="py-2 pr-4">Price</th><th class="py-2 pr-4">Availability</th><th class="py-2"><span class="sr-only">Link</span></th></tr>
+      </thead>
+      <tbody>
+        {offers.map((o) => {
+          const age = daysSince(o.lastCheckedAt);
+          const fresh = age !== null && age <= 7;
+          return (
+            <tr class="border-b border-slate-100">
+              <td class="py-3 pr-4 font-medium text-slate-900">{o.merchantName}</td>
+              <td class="py-3 pr-4">
+                {o.price != null && fresh ? formatGbp(o.price) : <span class="text-slate-500">See retailer</span>}
+                {o.lastCheckedAt && <span class="block text-xs text-slate-500">Checked {formatDate(o.lastCheckedAt)}</span>}
+              </td>
+              <td class="py-3 pr-4">{availability[o.availability] ?? "Check retailer"}</td>
+              <td class="py-3 text-right">
+                <a
+                  href={o.linkSlug ? goPath(o.linkSlug) : o.url}
+                  rel="sponsored nofollow noopener"
+                  target="_blank"
+                  class="btn-primary py-1.5"
+                >View at {o.merchantName}<span class="sr-only"> (opens in a new tab)</span></a>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+    <p class="mt-2 text-xs text-slate-500">Affiliate links: we may earn a commission. Prices older than seven days are hidden; always check the retailer.</p>
+  </div>
+)}
