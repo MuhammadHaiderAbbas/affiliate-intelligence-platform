@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+.astro/
+*.tsbuildinfo
+
+# Environment files: never commit real credentials
+.env
+.env.*
+!.env.example
+supabase/functions/.env
+!supabase/functions/.env.example
+
+# Supabase local state
+supabase/.branches
+supabase/.temp
+
+# Test output
+test-results/
+playwright-report/
+coverage/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Logs
+*.log
