@@ -1,0 +1,73 @@
+name: Deploy public site to GitHub Pages
+
+# Free hosting for the public site at https://<owner>.github.io/<repo>/, with no
+# secrets needed. Builds apps/public and rewrites its links for the repo path.
+# Without the Supabase repository variables it publishes the demo content (with
+# its "Demo content" banner); set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY
+# under Settings > Secrets and variables > Actions > Variables to publish live data.
+#
+# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/public/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - "scripts/github-pages-base.mjs"
+      - ".github/workflows/deploy-github-pages.yml"
+  schedule:
+    - cron: "47 */6 * * *"
+  repository_dispatch:
+    types: [content-changed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+      PUBLIC_BILLING_ENABLED: ${{ vars.PUBLIC_BILLING_ENABLED }}
+      PUBLIC_REGISTRATION_ENABLED: ${{ vars.PUBLIC_REGISTRATION_ENABLED }}
+      PAGES_ORIGIN: https://${{ github.repository_owner }}.github.io
+      PAGES_BASE: /${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build public site
+        run: PUBLIC_SITE_URL="${PAGES_ORIGIN,,}" pnpm build:public
+      - name: Rewrite links for the repository path
+        run: node scripts/github-pages-base.mjs apps/public/dist "${PAGES_ORIGIN,,}" "$PAGES_BASE" "$PUBLIC_SUPABASE_URL"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/public/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
