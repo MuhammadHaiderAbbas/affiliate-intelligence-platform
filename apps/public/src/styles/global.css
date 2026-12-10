@@ -3,14 +3,18 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand-50: #eefbf6;
-  --color-brand-100: #d5f5e8;
-  --color-brand-600: #0f7a5a;
-  --color-brand-700: #0b6249;
-  --color-brand-800: #0a4e3b;
-  --color-brand-900: #083f30;
-  --color-accent-500: #e8590c;
-  --color-accent-600: #c2410c;
+  /* FamilyHaven: deep harbour blue with a warm coral for offers. */
+  --color-brand-50: #eef6fb;
+  --color-brand-100: #d6e9f5;
+  --color-brand-200: #acd2ea;
+  --color-brand-600: #1d6391;
+  --color-brand-700: #174f75;
+  --color-brand-800: #123d5b;
+  --color-brand-900: #0c2b41;
+  --color-accent-50: #fff1ed;
+  --color-accent-100: #ffdcd2;
+  --color-accent-500: #ef5a3c;
+  --color-accent-600: #d4442a;
 }
 
 @layer base {
@@ -29,7 +33,7 @@
 }
 
 @utility container-page {
-  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6;
 }
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
@@ -57,4 +61,13 @@
 }
 @utility chip {
   @apply inline-flex items-center rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:border-brand-600 hover:text-brand-700;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility section-title {
+  @apply text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl;
 }

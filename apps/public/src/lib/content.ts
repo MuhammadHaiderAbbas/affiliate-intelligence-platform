@@ -161,7 +161,7 @@ async function load(): Promise<SiteContent> {
   }));
 
   return {
-    site: { brandName: str(settings?.brand_name) ?? "Affiliate Intelligence", tagline: str(settings?.tagline) },
+    site: { brandName: brandName(str(settings?.brand_name)), tagline: str(settings?.tagline) },
     categories,
     products,
     articles,
@@ -169,6 +169,13 @@ async function load(): Promise<SiteContent> {
     demo: false,
     builtAt: new Date().toISOString(),
   };
+}
+
+// The store is FamilyHaven. The database still holds the original placeholder
+// name until it is changed in the admin; any other name set there is used as is.
+const DEFAULT_BRAND = "FamilyHaven";
+function brandName(saved: string | null): string {
+  return !saved || saved === "Affiliate Intelligence" ? DEFAULT_BRAND : saved;
 }
 
 /** Lookups shared by pages. */

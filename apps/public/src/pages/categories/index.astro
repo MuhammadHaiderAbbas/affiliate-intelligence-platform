@@ -10,8 +10,8 @@ for (const p of content.products) if (p.categoryId) counts.set(p.categoryId, (co
 ---
 <Base title="Shop by category" description="Browse checked products by category.">
   <PageHeader title="Shop by category" intro="Browse checked products and compare retailer prices." crumbs={[{ href: "/", label: "Home" }]} />
-  <div class="container-page grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
-    {content.categories.map((c) => <CategoryTile category={c} count={counts.get(c.id) ?? 0} />)}
-    {content.categories.length === 0 && <p class="text-slate-600">No categories are published yet.</p>}
+  <div class="container-page grid grid-cols-2 gap-4 py-10 sm:grid-cols-3 lg:grid-cols-5">
+    {content.categories.map((c, i) => <CategoryTile category={c} count={counts.get(c.id) ?? 0} index={i} />)}
+    {content.categories.length === 0 && <p class="col-span-full text-slate-600">No categories are published yet.</p>}
   </div>
 </Base>

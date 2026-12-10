@@ -1,17 +1,18 @@
 ---
 import { categoryPath, type Category } from "@aip/shared";
+import Icon from "./Icon.astro";
+import { categoryIcon, categoryTint } from "../lib/categories";
 interface Props {
   category: Category;
   count: number;
+  index?: number;
 }
-const { category, count } = Astro.props;
-const ICONS: Record<string, string> = { "home-office": "🪑", audio: "🎧", kitchen: "☕", "smart-home": "💡" };
-const icon = ICONS[category.slug] ?? category.name.slice(0, 1);
+const { category, count, index = 0 } = Astro.props;
 ---
-<a href={categoryPath(category.slug)} class="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-600 hover:shadow-md">
-  <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-2xl" aria-hidden="true">{icon}</span>
-  <span>
-    <span class="block font-semibold text-slate-900 group-hover:text-brand-700">{category.name}</span>
-    <span class="block text-sm text-slate-500">{count} {count === 1 ? "product" : "products"}</span>
+<a href={categoryPath(category.slug)} class="group flex flex-col items-center rounded-xl border border-slate-200 bg-white p-5 text-center transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg">
+  <span class:list={["flex h-20 w-20 items-center justify-center rounded-full transition group-hover:scale-110", categoryTint(index)]}>
+    <Icon name={categoryIcon(category.slug, category.name)} class="h-9 w-9" />
   </span>
+  <span class="mt-4 block font-bold text-slate-900 group-hover:text-brand-700">{category.name}</span>
+  <span class="mt-0.5 block text-xs text-slate-500">{count > 0 ? `${count} ${count === 1 ? "product" : "products"}` : "Coming soon"}</span>
 </a>

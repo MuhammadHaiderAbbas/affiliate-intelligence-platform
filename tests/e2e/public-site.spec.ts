@@ -29,7 +29,7 @@ test.describe("public routes", () => {
 
 test("home page shows the brand and labels demo content", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/Affiliate Intelligence/);
+  await expect(page).toHaveTitle(/FamilyHaven/);
   await expect(page.getByText(/Demo content/)).toBeVisible();
 });
 
