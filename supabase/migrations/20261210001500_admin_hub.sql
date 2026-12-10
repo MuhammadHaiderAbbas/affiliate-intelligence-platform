@@ -23,6 +23,9 @@ create table if not exists public.hub_sites (
 
 alter table public.hub_sites enable row level security;
 revoke all on public.hub_sites from anon, authenticated;
+-- Read only through public.hub_my_sites(); no direct access from the API.
+drop policy if exists hub_sites_no_direct_access on public.hub_sites;
+create policy hub_sites_no_direct_access on public.hub_sites for select to authenticated using (false);
 
 insert into public.hub_sites (key, name, admin_url, description, single_sign_on, sort_order) values
   ('portfolio', 'Portfolio', 'https://personalportfolio.website/admin/',
