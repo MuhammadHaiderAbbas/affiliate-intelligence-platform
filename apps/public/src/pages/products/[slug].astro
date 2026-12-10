@@ -24,8 +24,8 @@ const name = productFullName(product);
 const verdict = articles.flatMap((a) => a.products.filter((p) => p.productId === product.id && p.verdict)).map((p) => p.verdict)[0];
 const stats = offerStats(product);
 const related = content.products.filter((p) => p.id !== product.id && p.categoryId === product.categoryId).slice(0, 4);
-const priced = product.offers.filter((o) => o.price != null);
-const jsonLd = priced.length
+// Structured data uses the same fresh prices as the page (checked in the last seven days).
+const jsonLd = stats.best
   ? {
       "@context": "https://schema.org",
       "@type": "Product",
@@ -35,9 +35,9 @@ const jsonLd = priced.length
       offers: {
         "@type": "AggregateOffer",
         priceCurrency: "GBP",
-        lowPrice: Math.min(...priced.map((o) => o.price!)),
-        highPrice: Math.max(...priced.map((o) => o.price!)),
-        offerCount: priced.length,
+        lowPrice: stats.lowest,
+        highPrice: stats.highest,
+        offerCount: stats.retailers,
       },
     }
   : undefined;

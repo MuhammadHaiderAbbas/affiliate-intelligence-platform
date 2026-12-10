@@ -31,7 +31,7 @@ export function offerStats(product: Pick<Product, "offers">, now = new Date()): 
     highest,
     retailers: fresh.length,
     saving: lowest != null && highest != null ? Math.round((highest - lowest) * 100) / 100 : 0,
-    inStock: product.offers.some((o) => o.availability === "in_stock"),
+    inStock: fresh.some((o) => o.availability === "in_stock"),
   };
 }
 
