@@ -39,14 +39,57 @@ interface EbayItem {
 
 let cachedToken: { value: string; expires: number } | null = null;
 
+// Pasted secrets often carry a stray space, newline or quotes; eBay then
+// answers "invalid_client". Strip those before use.
+function cleanKey(value: string | undefined): string {
+  return String(value ?? "").trim().replace(/^["']|["']$/g, "").trim();
+}
+
+// eBay App IDs look like "Name-App-PRD-1a2b3c-4d5e6f" and Cert IDs (the
+// secret) like "PRD-1a2b3c4d5e6f-7a8b-...". Returns the pair in the right
+// order, and notes anything that would make eBay refuse it, without ever
+// printing the keys themselves.
+export function ebayCredentials(env: Env): { id: string; secret: string; notes: string[] } {
+  let id = cleanKey(env.EBAY_CLIENT_ID);
+  let secret = cleanKey(env.EBAY_CLIENT_SECRET);
+  const notes: string[] = [];
+  if (id !== String(env.EBAY_CLIENT_ID ?? "") || secret !== String(env.EBAY_CLIENT_SECRET ?? "")) {
+    notes.push("removed spaces, line breaks or quotes around the eBay keys");
+  }
+  const looksLikeSecret = (v: string) => /^(PRD|SBX)-/i.test(v);
+  if (looksLikeSecret(id) && !looksLikeSecret(secret)) {
+    [id, secret] = [secret, id];
+    notes.push("EBAY_CLIENT_ID and EBAY_CLIENT_SECRET looked swapped, so they were used the other way round");
+  }
+  if (/-SBX-/i.test(id) || /^SBX-/i.test(secret)) {
+    notes.push("these are eBay Sandbox keys; the importer needs the Production keyset (App ID with -PRD- in it)");
+  }
+  return { id, secret, notes };
+}
+
 async function token(env: Env): Promise<string> {
   if (cachedToken && cachedToken.expires > Date.now() + 60_000) return cachedToken.value;
-  const basic = Buffer.from(`${env.EBAY_CLIENT_ID}:${env.EBAY_CLIENT_SECRET}`).toString("base64");
-  const response = await request(`${API}/identity/v1/oauth2/token`, {
-    method: "POST",
-    headers: { authorization: `Basic ${basic}`, "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "client_credentials", scope: "https://api.ebay.com/oauth/api_scope" }),
-  });
+  const { id, secret, notes } = ebayCredentials(env);
+  if (notes.length && !cachedToken) for (const note of notes) console.log(`eBay keys: ${note}.`);
+  const basic = Buffer.from(`${id}:${secret}`).toString("base64");
+  let response: Response;
+  try {
+    response = await request(`${API}/identity/v1/oauth2/token`, {
+      method: "POST",
+      headers: { authorization: `Basic ${basic}`, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "client_credentials", scope: "https://api.ebay.com/oauth/api_scope" }),
+    });
+  } catch (error) {
+    if (/invalid_client/.test(String(error))) {
+      const shape = `App ID ${id.length} chars${/-PRD-/i.test(id) ? ", Production" : /-SBX-/i.test(id) ? ", Sandbox" : ", no -PRD- marker"}; ` +
+        `Cert ID ${secret.length} chars${/^PRD-/i.test(secret) ? ", Production" : /^SBX-/i.test(secret) ? ", Sandbox" : ", no PRD- prefix"}`;
+      throw new Error(
+        `eBay refused the keys (invalid_client). ${shape}. EBAY_CLIENT_ID must be the Production "App ID (Client ID)" ` +
+          `and EBAY_CLIENT_SECRET the Production "Cert ID (Client Secret)" from developer.ebay.com > Application Keys.`,
+      );
+    }
+    throw error;
+  }
   const data = (await response.json()) as { access_token: string; expires_in: number };
   cachedToken = { value: data.access_token, expires: Date.now() + data.expires_in * 1000 };
   return data.access_token;

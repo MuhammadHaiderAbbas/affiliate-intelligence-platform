@@ -3,7 +3,7 @@ import { parseCsv } from "./csv.ts";
 import { mapAmazonItem } from "./networks/amazon.ts";
 import { feedUrl, mapAwinRow, parseSpecString } from "./networks/awin.ts";
 import { mapCjProduct } from "./networks/cj.ts";
-import { mapEbayItem } from "./networks/ebay.ts";
+import { ebayCredentials, mapEbayItem } from "./networks/ebay.ts";
 import { blockedTerm, checkListing } from "./rules.ts";
 import { nameWithoutBrand, productSlug, summarise } from "./store.ts";
 import { htmlToText, toAvailability, uniqueImages } from "./text.ts";
@@ -161,5 +161,14 @@ describe("storing", () => {
     expect(nameWithoutBrand("Sony WH-1000XM5 Headphones", "Sony")).toBe("WH-1000XM5 Headphones");
     expect(nameWithoutBrand("Sonyx Pro", "Sony")).toBe("Sonyx Pro");
     expect(summarise(good())).toBe("Industry-leading noise cancellation with two processors and eight microphones. Up to 30 hours of battery life with quick charging.");
+  });
+});
+
+describe("ebayCredentials", () => {
+  it("cleans stray whitespace and quotes and un-swaps the keys", () => {
+    const out = ebayCredentials({ EBAY_CLIENT_ID: " PRD-abc123-def\n", EBAY_CLIENT_SECRET: '"Shop-App-PRD-1a2b-3c4d"' } as never);
+    expect(out.id).toBe("Shop-App-PRD-1a2b-3c4d");
+    expect(out.secret).toBe("PRD-abc123-def");
+    expect(out.notes).toHaveLength(2);
   });
 });
