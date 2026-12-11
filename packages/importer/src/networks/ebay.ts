@@ -86,6 +86,7 @@ async function token(env: Env): Promise<string> {
       throw new Error(
         `eBay refused the keys (invalid_client). ${shape}. EBAY_CLIENT_ID must be the Production "App ID (Client ID)" ` +
           `and EBAY_CLIENT_SECRET the Production "Cert ID (Client Secret)" from developer.ebay.com > Application Keys.`,
+        { cause: error },
       );
     }
     throw error;
