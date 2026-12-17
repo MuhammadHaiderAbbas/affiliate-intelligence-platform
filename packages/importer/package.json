@@ -12,6 +12,6 @@
     "@supabase/supabase-js": "2.120.0"
   },
   "devDependencies": {
-    "@types/node": "^22.19.0"
+    "@types/node": "^26.6.12"
   }
 }
