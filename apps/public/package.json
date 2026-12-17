@@ -12,7 +12,7 @@
   "dependencies": {
     "@aip/shared": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
-    "astro": "^7.4.14"
+    "astro": "^7.5.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
