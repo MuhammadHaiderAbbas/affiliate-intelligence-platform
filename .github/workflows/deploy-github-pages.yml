@@ -91,7 +91,7 @@ jobs:
           printf '%s\n' "$PAGES_DOMAIN" > apps/public/dist/CNAME
           # The stylesheet must load from the domain root, not the repo path.
           grep -q 'href="/_astro/[^"]*\.css"' apps/public/dist/index.html
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/public/dist
 
@@ -106,4 +106,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
