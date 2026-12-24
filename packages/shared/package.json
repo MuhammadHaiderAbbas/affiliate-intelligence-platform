@@ -10,6 +10,6 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "marked": "^18.4.1"
+    "marked": "^18.4.2"
   }
 }
